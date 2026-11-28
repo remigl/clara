@@ -35,10 +35,17 @@ def code_hash() -> str:
     return h.hexdigest()
 
 
+# Version du code de fabrication prise en compte dans l'empreinte des packs. Figée (et non plus calculée
+# à chaque modification du pipeline) : une correction qui ne change pas le contenu des packs déjà construits
+# ne doit pas tout reconstruire. À changer à la main quand le contenu des packs change (nouvelles rubriques…).
+# Valeur actuelle = code_hash() de la v0.4.0.
+CODE_VERSION = "93842367989bcb27bc659a46fc403a598076d80ad6a1bf9f79279592382cdfb8"
+
+
 def recipe(entry: dict, model: str, code: str | None = None) -> str:
     """Empreinte de fabrication d'un pack : même empreinte = même pack, inutile de le reconstruire."""
     e = {k: v for k, v in entry.items() if not k.startswith("_")}
-    payload = json.dumps({"entry": e, "model": model, "format": PACK_FORMAT, "code": code or code_hash()},
+    payload = json.dumps({"entry": e, "model": model, "format": PACK_FORMAT, "code": code or CODE_VERSION},
                          sort_keys=True, ensure_ascii=False)
     return hashlib.sha256(payload.encode()).hexdigest()[:16]
 
@@ -50,7 +57,7 @@ def plan(registry: str, model: str, previous: str | None = None, force: str = ""
     Repris : même empreinte de fabrication et pack de moins de max_age_days jours (les données des musées
     évoluent : un rafraîchissement régulier reste utile). force : « all » ou « id1,id2 »."""
     entries = load_registry(registry)
-    code = code_hash()
+    code = CODE_VERSION
     prev = {}
     if previous and Path(previous).exists():
         prev = {p["id"]: p for p in json.loads(Path(previous).read_text(encoding="utf-8")).get("packs", [])}
@@ -101,7 +108,7 @@ def build_one(entry: dict, emb, out: str, cache: str, version: int = 1, model: s
     qid = entry.get("qid")
     if not qid and entry.get("search"):
         try:
-            qid = wikidata.resolve_qid(entry["search"], entry.get("search_lang", "de"))
+            qid = wikidata.resolve_qid(entry["search"], entry.get("search_lang", "de"), hint=entry.get("search_hint"))
         except Exception as e:
             if entry["source"] == "wikidata":
                 raise

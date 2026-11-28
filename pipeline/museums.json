@@ -361,11 +361,12 @@
   {
    "id": "ar-mnba",
    "source": "wikidata",
-   "search": "Museo Nacional de Bellas Artes (Buenos Aires)",
+   "search": "Museo Nacional de Bellas Artes",
    "search_lang": "es",
    "country": "AR",
    "country_name": "Argentine",
-   "city": "Buenos Aires"
+   "city": "Buenos Aires",
+   "search_hint": "Buenos Aires"
   },
   {
    "id": "jp-tnm",
@@ -960,6 +961,410 @@
    "country": "GR",
    "country_name": "Grèce",
    "city": "Athènes"
+  },
+  {
+   "id": "be-magritte",
+   "source": "wikidata",
+   "search": "Magritte Museum",
+   "search_lang": "en",
+   "country": "BE",
+   "country_name": "Belgique",
+   "city": "Bruxelles",
+   "search_hint": "Brussels",
+   "match": "location"
+  },
+  {
+   "id": "be-findesiecle",
+   "source": "wikidata",
+   "search": "Fin-de-Siècle Museum",
+   "search_lang": "en",
+   "country": "BE",
+   "country_name": "Belgique",
+   "city": "Bruxelles",
+   "match": "location"
+  },
+  {
+   "id": "be-wiertz",
+   "source": "wikidata",
+   "search": "Antoine Wiertz Museum",
+   "search_lang": "en",
+   "country": "BE",
+   "country_name": "Belgique",
+   "city": "Bruxelles",
+   "match": "both"
+  },
+  {
+   "id": "be-meunier",
+   "source": "wikidata",
+   "search": "Constantin Meunier Museum",
+   "search_lang": "en",
+   "country": "BE",
+   "country_name": "Belgique",
+   "city": "Bruxelles",
+   "match": "both"
+  },
+  {
+   "id": "be-ixelles",
+   "source": "wikidata",
+   "search": "Museum of Ixelles",
+   "search_lang": "en",
+   "country": "BE",
+   "country_name": "Belgique",
+   "city": "Bruxelles"
+  },
+  {
+   "id": "be-artandhistory",
+   "source": "wikidata",
+   "search": "Art and History Museum",
+   "search_lang": "en",
+   "country": "BE",
+   "country_name": "Belgique",
+   "city": "Bruxelles",
+   "search_hint": "Brussels",
+   "types": [
+    "painting",
+    "drawing",
+    "miniature"
+   ]
+  },
+  {
+   "id": "be-bxlville",
+   "source": "wikidata",
+   "search": "Brussels City Museum",
+   "search_lang": "en",
+   "country": "BE",
+   "country_name": "Belgique",
+   "city": "Bruxelles"
+  },
+  {
+   "id": "be-charlier",
+   "source": "wikidata",
+   "search": "Charlier Museum",
+   "search_lang": "en",
+   "country": "BE",
+   "country_name": "Belgique",
+   "city": "Bruxelles",
+   "match": "both"
+  },
+  {
+   "id": "be-belfius",
+   "source": "wikidata",
+   "search": "Belfius Art Collection",
+   "search_lang": "en",
+   "country": "BE",
+   "country_name": "Belgique",
+   "city": "Bruxelles"
+  },
+  {
+   "id": "be-memling",
+   "source": "wikidata",
+   "search": "Sint-Janshospitaal",
+   "search_lang": "nl",
+   "country": "BE",
+   "country_name": "Belgique",
+   "city": "Bruges",
+   "search_hint": "Brug",
+   "match": "both"
+  },
+  {
+   "id": "be-arentshuis",
+   "source": "wikidata",
+   "search": "Arentshuis",
+   "search_lang": "nl",
+   "country": "BE",
+   "country_name": "Belgique",
+   "city": "Bruges",
+   "match": "both"
+  },
+  {
+   "id": "be-gruuthuse",
+   "source": "wikidata",
+   "search": "Gruuthusemuseum",
+   "search_lang": "nl",
+   "country": "BE",
+   "country_name": "Belgique",
+   "city": "Bruges",
+   "match": "both"
+  },
+  {
+   "id": "be-olv-brugge",
+   "source": "wikidata",
+   "search": "Onze-Lieve-Vrouwekerk",
+   "search_lang": "nl",
+   "country": "BE",
+   "country_name": "Belgique",
+   "city": "Bruges",
+   "search_hint": "Brug",
+   "match": "location"
+  },
+  {
+   "id": "be-salvator-brugge",
+   "source": "wikidata",
+   "search": "Sint-Salvatorskathedraal",
+   "search_lang": "nl",
+   "country": "BE",
+   "country_name": "Belgique",
+   "city": "Bruges",
+   "match": "location"
+  },
+  {
+   "id": "nl-stedelijk",
+   "source": "wikidata",
+   "search": "Stedelijk Museum Amsterdam",
+   "search_lang": "nl",
+   "country": "NL",
+   "country_name": "Pays-Bas",
+   "city": "Amsterdam"
+  },
+  {
+   "id": "nl-amsterdammuseum",
+   "source": "wikidata",
+   "search": "Amsterdam Museum",
+   "search_lang": "nl",
+   "country": "NL",
+   "country_name": "Pays-Bas",
+   "city": "Amsterdam"
+  },
+  {
+   "id": "nl-rembrandthuis",
+   "source": "wikidata",
+   "search": "Museum Het Rembrandthuis",
+   "search_lang": "nl",
+   "country": "NL",
+   "country_name": "Pays-Bas",
+   "city": "Amsterdam",
+   "types": [
+    "painting",
+    "drawing"
+   ]
+  },
+  {
+   "id": "nl-vanloon",
+   "source": "wikidata",
+   "search": "Museum Van Loon",
+   "search_lang": "nl",
+   "country": "NL",
+   "country_name": "Pays-Bas",
+   "city": "Amsterdam",
+   "match": "both"
+  },
+  {
+   "id": "nl-willet",
+   "source": "wikidata",
+   "search": "Museum Willet-Holthuysen",
+   "search_lang": "nl",
+   "country": "NL",
+   "country_name": "Pays-Bas",
+   "city": "Amsterdam",
+   "match": "both"
+  },
+  {
+   "id": "nl-onslieveheer",
+   "source": "wikidata",
+   "search": "Ons' Lieve Heer op Solder",
+   "search_lang": "nl",
+   "country": "NL",
+   "country_name": "Pays-Bas",
+   "city": "Amsterdam",
+   "match": "both"
+  },
+  {
+   "id": "nl-allardpierson",
+   "source": "wikidata",
+   "search": "Allard Pierson",
+   "search_lang": "nl",
+   "country": "NL",
+   "country_name": "Pays-Bas",
+   "city": "Amsterdam",
+   "search_hint": "Amsterdam"
+  },
+  {
+   "id": "nl-joodsmuseum",
+   "source": "wikidata",
+   "search": "Joods Museum",
+   "search_lang": "nl",
+   "country": "NL",
+   "country_name": "Pays-Bas",
+   "city": "Amsterdam",
+   "search_hint": "Amsterdam"
+  },
+  {
+   "id": "nl-six",
+   "source": "wikidata",
+   "search": "Six Collection",
+   "search_lang": "en",
+   "country": "NL",
+   "country_name": "Pays-Bas",
+   "city": "Amsterdam",
+   "match": "both"
+  },
+  {
+   "id": "at-mak",
+   "source": "wikidata",
+   "search": "Museum für angewandte Kunst",
+   "search_lang": "de",
+   "country": "AT",
+   "country_name": "Autriche",
+   "city": "Vienne",
+   "search_hint": "Wien"
+  },
+  {
+   "id": "at-mumok",
+   "source": "wikidata",
+   "search": "Museum Moderner Kunst Stiftung Ludwig Wien",
+   "search_lang": "de",
+   "country": "AT",
+   "country_name": "Autriche",
+   "city": "Vienne"
+  },
+  {
+   "id": "at-hgm",
+   "source": "wikidata",
+   "search": "Heeresgeschichtliches Museum",
+   "search_lang": "de",
+   "country": "AT",
+   "country_name": "Autriche",
+   "city": "Vienne"
+  },
+  {
+   "id": "at-dommuseum",
+   "source": "wikidata",
+   "search": "Dom Museum Wien",
+   "search_lang": "de",
+   "country": "AT",
+   "country_name": "Autriche",
+   "city": "Vienne"
+  },
+  {
+   "id": "at-jmw",
+   "source": "wikidata",
+   "search": "Jüdisches Museum Wien",
+   "search_lang": "de",
+   "country": "AT",
+   "country_name": "Autriche",
+   "city": "Vienne"
+  },
+  {
+   "id": "at-weltmuseum",
+   "source": "wikidata",
+   "search": "Weltmuseum Wien",
+   "search_lang": "de",
+   "country": "AT",
+   "country_name": "Autriche",
+   "city": "Vienne"
+  },
+  {
+   "id": "at-schottenstift",
+   "source": "wikidata",
+   "search": "Museum im Schottenstift",
+   "search_lang": "de",
+   "country": "AT",
+   "country_name": "Autriche",
+   "city": "Vienne",
+   "match": "both"
+  },
+  {
+   "id": "at-residenzgalerie",
+   "source": "wikidata",
+   "search": "Residenzgalerie Salzburg",
+   "search_lang": "de",
+   "country": "AT",
+   "country_name": "Autriche",
+   "city": "Salzbourg"
+  },
+  {
+   "id": "at-salzburgmuseum",
+   "source": "wikidata",
+   "search": "Salzburg Museum",
+   "search_lang": "de",
+   "country": "AT",
+   "country_name": "Autriche",
+   "city": "Salzbourg"
+  },
+  {
+   "id": "at-mdm-salzburg",
+   "source": "wikidata",
+   "search": "Museum der Moderne Salzburg",
+   "search_lang": "de",
+   "country": "AT",
+   "country_name": "Autriche",
+   "city": "Salzbourg"
+  },
+  {
+   "id": "at-altegalerie-graz",
+   "source": "wikidata",
+   "search": "Alte Galerie",
+   "search_lang": "de",
+   "country": "AT",
+   "country_name": "Autriche",
+   "city": "Graz",
+   "search_hint": "Graz"
+  },
+  {
+   "id": "at-neuegalerie-graz",
+   "source": "wikidata",
+   "search": "Neue Galerie Graz",
+   "search_lang": "de",
+   "country": "AT",
+   "country_name": "Autriche",
+   "city": "Graz"
+  },
+  {
+   "id": "at-lentos",
+   "source": "wikidata",
+   "search": "Lentos Kunstmuseum Linz",
+   "search_lang": "de",
+   "country": "AT",
+   "country_name": "Autriche",
+   "city": "Linz"
+  },
+  {
+   "id": "at-ferdinandeum",
+   "source": "wikidata",
+   "search": "Tiroler Landesmuseum Ferdinandeum",
+   "search_lang": "de",
+   "country": "AT",
+   "country_name": "Autriche",
+   "city": "Innsbruck"
+  },
+  {
+   "id": "at-ambras",
+   "source": "wikidata",
+   "search": "Schloss Ambras",
+   "search_lang": "de",
+   "country": "AT",
+   "country_name": "Autriche",
+   "city": "Innsbruck",
+   "match": "location"
+  },
+  {
+   "id": "at-noe",
+   "source": "wikidata",
+   "search": "Landesmuseum Niederösterreich",
+   "search_lang": "de",
+   "country": "AT",
+   "country_name": "Autriche",
+   "city": "Sankt Pölten"
+  },
+  {
+   "id": "at-kremsmuenster",
+   "source": "wikidata",
+   "search": "Stift Kremsmünster",
+   "search_lang": "de",
+   "country": "AT",
+   "country_name": "Autriche",
+   "city": "Kremsmünster",
+   "match": "both"
+  },
+  {
+   "id": "at-klosterneuburg",
+   "source": "wikidata",
+   "search": "Stift Klosterneuburg",
+   "search_lang": "de",
+   "country": "AT",
+   "country_name": "Autriche",
+   "city": "Klosterneuburg",
+   "match": "both"
   }
  ]
 }

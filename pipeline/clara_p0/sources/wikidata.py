@@ -116,11 +116,15 @@ SELECT ?item ?wiki ?title WHERE {{
 """
 MUSEUM_QUERY = """
 SELECT ?label ?coord ?website ?cityLabel ?countryCode WHERE {{
-  wd:{qid} rdfs:label ?label . FILTER(LANG(?label) = "{lang}")
-  OPTIONAL {{ wd:{qid} wdt:P625 ?coord }}
-  OPTIONAL {{ wd:{qid} wdt:P856 ?website }}
-  OPTIONAL {{ wd:{qid} wdt:P131 ?city }}
-  OPTIONAL {{ wd:{qid} wdt:P17 ?country . ?country wdt:P297 ?countryCode }}
+  BIND(wd:{qid} AS ?m)
+  OPTIONAL {{ ?m rdfs:label ?l1 . FILTER(LANG(?l1) = "{lang}") }}
+  OPTIONAL {{ ?m rdfs:label ?l2 . FILTER(LANG(?l2) = "en") }}
+  OPTIONAL {{ ?m rdfs:label ?l3 }}
+  BIND(COALESCE(?l1, ?l2, ?l3) AS ?label)
+  OPTIONAL {{ ?m wdt:P625 ?coord }}
+  OPTIONAL {{ ?m wdt:P856 ?website }}
+  OPTIONAL {{ ?m wdt:P131 ?city }}
+  OPTIONAL {{ ?m wdt:P17 ?country . ?country wdt:P297 ?countryCode }}
   SERVICE wikibase:label {{ bd:serviceParam wikibase:language "{lang},en". }}
 }} LIMIT 1
 """
@@ -177,7 +181,7 @@ MUSEUM_WORDS = ("museum", "musée", "museo", "gallery", "galerie", "galleria", "
                 "kunsthalle", "kunsthaus", "collection", "kunstmuseum", "museu")
 
 
-def resolve_qid(search: str, lang: str = "de", retries: int = 4) -> str:
+def resolve_qid(search: str, lang: str = "de", retries: int = 4, hint: str | None = None) -> str:
     """Identifiant Wikidata d'un musée d'après son nom : API de recherche, puis requête SPARQL sur les libellés
     (l'API de recherche limite fortement les robots quand plusieurs constructions tournent)."""
     import requests
@@ -191,6 +195,10 @@ def resolve_qid(search: str, lang: str = "de", retries: int = 4) -> str:
                 # préférer un résultat décrit comme un musée (évite l'homonyme : bâtiment, gare, personne…)
                 museums = [h for h in hits if any(k in (h.get("description") or "").lower() for k in MUSEUM_WORDS)]
                 hits = museums or hits
+                if hint:  # homonymes (« Museo Nacional de Bellas Artes ») : ville ou pays attendu dans la description
+                    hinted = [h for h in hits if hint.lower() in ((h.get("description") or "") + " "
+                                                                 + (h.get("label") or "")).lower()]
+                    hits = hinted or hits
                 if hits:
                     print(f"  Wikidata : « {search} » -> {hits[0]['id']} ({hits[0].get('label')}, "
                           f"{hits[0].get('description')})")
@@ -213,6 +221,8 @@ def museum(qid: str, museum_id: str, lang: str = "fr", city: str | None = None,
     if not b:
         raise ValueError(f"musée {qid} introuvable sur Wikidata")
     b = b[0]
+    if not _v(b, "label"):
+        raise ValueError(f"musée {qid} introuvable sur Wikidata")
     lat = lon = 0.0
     if _v(b, "coord"):  # "Point(lon lat)"
         lon, lat = map(float, _v(b, "coord")[6:-1].split())

@@ -1,19 +1,13 @@
-**Clara v0.4.0 — ta collection à toi, des fiches à deux niveaux et le monde entier**
+**Clara v0.4.1 — plus de musées à Bruxelles, Bruges, Amsterdam et en Autriche**
 
-**Ta collection, personnelle**
-- **Favoris** : un cœur sur chaque fiche ; la section « Favoris » apparaît en tête de Ma collection.
-- **Tes photos** : la photo prise au scan est gardée et liée à l'œuvre. La fiche et la collection montrent ta photo ; l'image du musée reste à un geste (vignettes sous l'image, appui long pour supprimer). Plusieurs photos par œuvre.
-- **Tes notes** : « Ajouter une note » sous l'image, enregistrée automatiquement, modifiable ou supprimable à tout moment.
+**Nouveaux musées**
+- **Bruxelles** : musée Magritte, musée Fin-de-Siècle, musées Wiertz et Meunier, musée d'Ixelles, musée Art & Histoire, musée de la Ville de Bruxelles, musée Charlier, collection Belfius.
+- **Bruges** : hôpital Saint-Jean (Memling), Arentshuis, Gruuthuse, église Notre-Dame, cathédrale Saint-Sauveur.
+- **Amsterdam** : Stedelijk, Amsterdam Museum, maison de Rembrandt, musées Van Loon et Willet-Holthuysen, Ons' Lieve Heer op Solder, Allard Pierson, Musée juif, collection Six.
+- **Autriche** : à Vienne, MAK, mumok, musée d'Histoire militaire, Dom Museum, Musée juif, Weltmuseum et Schottenstift ; à Salzbourg, Residenzgalerie, Salzburg Museum et Museum der Moderne ; à Graz, Alte Galerie et Neue Galerie ; à Linz, Lentos ; à Innsbruck, Ferdinandeum et château d'Ambras ; ailleurs, Landesmuseum de Basse-Autriche et abbayes de Kremsmünster et Klosterneuburg.
 
-**Des fiches plus claires**
-- Deux niveaux : **L'œuvre** (en bref, description, à observer, contexte et histoire, anecdotes, iconographie, provenance, expositions) et **L'artiste** (biographie, style et mouvements, œuvres principales, du même artiste ici, anecdotes).
-- Les textes longs sont repliés (« Lire la suite »).
-- **Balaie** à gauche ou à droite pour passer à l'œuvre suivante de la liste, sans revenir en arrière.
+**Corrigé** : le Louvre, la Wallace Collection, la galerie de l'Académie des beaux-arts de Vienne et le musée national des beaux-arts de Buenos Aires sont de retour.
 
-**Wildcards** (nouvel onglet) : des œuvres au hasard dans des musées au hasard, à faire défiler ; ouvre la fiche, ajoute aux favoris ou à ta collection.
+Les musées déjà construits pour la v0.4.0 sont repris tels quels. Rien à retélécharger.
 
-**Plus de 100 musées** en Europe, Amériques, Asie et Océanie (Met, MoMA, Art Institute of Chicago, National Gallery of Art, Getty, Ermitage, Tretiakov, musée national de Tokyo, Musée du Palais, NGV Melbourne, Thyssen, Borghese, Brera, Städel, Dresde…), classés par continent, pays puis ville, avec recherche par nom, ville ou pays et « Télécharger tous les musées » d'un pays.
-
-Les musées déjà téléchargés se mettent à jour depuis l'onglet Musées (menu ⋮ → Mettre à jour) pour profiter des nouvelles rubriques.
-
-Installation : télécharger `clara-v0.4.0.apk` et l'installer par-dessus la version précédente (même signature depuis la v0.3.0 : ta collection est conservée).
+Installation : télécharger `clara-v0.4.1.apk` et l'installer par-dessus la version précédente (ta collection est conservée).
