@@ -201,7 +201,11 @@ def _add_names(best: dict[str, dict]) -> None:
             print(f"  noms : requête Wikidata en échec ({ex})")
             continue
         for b in rows:
-            labels.setdefault(b["m"]["value"].rsplit("/", 1)[-1], {})[b["l"]["xml:lang"]] = b["l"]["value"]
+            v = " ".join(b["l"]["value"].split())
+            if v.isupper() and len(v) > 3:  # « MUSÉE … » -> « Musée … »
+                v = v.title()
+            v = v[:1].upper() + v[1:]  # libellés français en minuscule initiale : « musée Leopold »
+            labels.setdefault(b["m"]["value"].rsplit("/", 1)[-1], {})[b["l"]["xml:lang"]] = v
     n = 0
     for p in best.values():
         if p.get("_qid"):

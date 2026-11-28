@@ -45,7 +45,7 @@ String cleanName(String s) {
     n = n.replaceAllMapped(RegExp(r"\b([dl])'(\w)", caseSensitive: false),
         (m) => "${m[1]!.toLowerCase()}'${m[2]!.toUpperCase()}");
   }
-  return n;
+  return n.isEmpty ? n : n[0].toUpperCase() + n.substring(1); // « musée Leopold » -> « Musée Leopold »
 }
 
 /// Noms des musées par langue, d'après le catalogue (rempli à chaque lecture du catalogue).
