@@ -192,6 +192,9 @@ def merge(packs_dir: str, registry: str | None = None) -> Path:
             z = hits[0]
         if m["id"] in best and best[m["id"]]["version"] >= m["version"]:
             continue
+        if not m["counts"].get("recognizable"):  # aucune image libre : rien à scanner, musée non proposé
+            _notice(f"{m['id']} : aucune œuvre reconnaissable, absent du catalogue")
+            continue
         mu = m.get("museum", {})
         e = reg.get(m["id"], {})
         best[m["id"]] = {

@@ -963,17 +963,6 @@
    "city": "Athènes"
   },
   {
-   "id": "be-magritte",
-   "source": "wikidata",
-   "search": "Magritte Museum",
-   "search_lang": "en",
-   "country": "BE",
-   "country_name": "Belgique",
-   "city": "Bruxelles",
-   "search_hint": "Brussels",
-   "match": "location"
-  },
-  {
    "id": "be-findesiecle",
    "source": "wikidata",
    "search": "Fin-de-Siècle Museum",
@@ -1064,16 +1053,6 @@
    "country_name": "Belgique",
    "city": "Bruges",
    "search_hint": "Brug",
-   "match": "both"
-  },
-  {
-   "id": "be-arentshuis",
-   "source": "wikidata",
-   "search": "Arentshuis",
-   "search_lang": "nl",
-   "country": "BE",
-   "country_name": "Belgique",
-   "city": "Bruges",
    "match": "both"
   },
   {
@@ -1236,34 +1215,6 @@
    "city": "Vienne"
   },
   {
-   "id": "at-jmw",
-   "source": "wikidata",
-   "search": "Jüdisches Museum Wien",
-   "search_lang": "de",
-   "country": "AT",
-   "country_name": "Autriche",
-   "city": "Vienne"
-  },
-  {
-   "id": "at-weltmuseum",
-   "source": "wikidata",
-   "search": "Weltmuseum Wien",
-   "search_lang": "de",
-   "country": "AT",
-   "country_name": "Autriche",
-   "city": "Vienne"
-  },
-  {
-   "id": "at-schottenstift",
-   "source": "wikidata",
-   "search": "Museum im Schottenstift",
-   "search_lang": "de",
-   "country": "AT",
-   "country_name": "Autriche",
-   "city": "Vienne",
-   "match": "both"
-  },
-  {
    "id": "at-residenzgalerie",
    "source": "wikidata",
    "search": "Residenzgalerie Salzburg",
@@ -1336,15 +1287,6 @@
    "country_name": "Autriche",
    "city": "Innsbruck",
    "match": "location"
-  },
-  {
-   "id": "at-noe",
-   "source": "wikidata",
-   "search": "Landesmuseum Niederösterreich",
-   "search_lang": "de",
-   "country": "AT",
-   "country_name": "Autriche",
-   "city": "Sankt Pölten"
   },
   {
    "id": "at-kremsmuenster",
