@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'core.dart';
+import 'i18n.dart';
 import 'screens.dart';
 
 void main() {
@@ -46,7 +47,7 @@ class _BootScreenState extends State<BootScreen> {
             body: Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
-                child: Text('Impossible de démarrer Clara :\n${snap.error}', textAlign: TextAlign.center),
+                child: Text(t('Impossible de démarrer Clara :\n{e}', {'e': snap.error}), textAlign: TextAlign.center),
               ),
             ),
           );

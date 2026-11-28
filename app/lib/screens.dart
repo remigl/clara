@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import 'artwork_screen.dart';
 import 'core.dart';
+import 'i18n.dart';
 import 'wildcards.dart';
 
 // ---------------------------------------------------------------------------- coquille
@@ -32,17 +33,53 @@ class _HomeShellState extends State<HomeShell> {
       2 => WildcardsScreen(state: s, onOpenMuseums: () => setState(() => _tab = 3)),
       _ => MuseumsScreen(state: s),
     };
-    return Scaffold(
+    return ListenableBuilder(listenable: s, builder: (context, _) => Scaffold(
       body: body,
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.center_focus_strong_outlined), label: 'Scanner'),
-          NavigationDestination(icon: Icon(Icons.collections_outlined), label: 'Ma collection'),
-          NavigationDestination(icon: Icon(Icons.style_outlined), label: 'Wildcards'),
-          NavigationDestination(icon: Icon(Icons.museum_outlined), label: 'Musées'),
+        destinations: [
+          NavigationDestination(icon: Icon(Icons.center_focus_strong_outlined), label: t('Scanner')),
+          NavigationDestination(icon: Icon(Icons.collections_outlined), label: t('Ma collection')),
+          NavigationDestination(icon: Icon(Icons.style_outlined), label: t('Wildcards')),
+          NavigationDestination(icon: Icon(Icons.museum_outlined), label: t('Musées')),
         ],
+      ),
+    ));
+  }
+}
+
+/// Choix de la langue de l'interface (et des noms de musées, pays, villes).
+class LanguageButton extends StatelessWidget {
+  const LanguageButton({super.key, required this.state});
+  final AppState state;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: t('Langue'),
+      icon: const Icon(Icons.translate),
+      onPressed: () => showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        builder: (context) => SafeArea(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text(t('Langue'), style: Theme.of(context).textTheme.titleLarge),
+            ),
+            for (final MapEntry(key: code, value: label) in languages.entries)
+              ListTile(
+                title: Text(label),
+                trailing: code == state.language ? Icon(Icons.check, color: Theme.of(context).colorScheme.primary) : null,
+                onTap: () {
+                  state.setLanguage(code);
+                  Navigator.pop(context);
+                },
+              ),
+            const SizedBox(height: 8),
+          ]),
+        ),
       ),
     );
   }
@@ -74,14 +111,14 @@ class ProgressBlock extends StatelessWidget {
     final n = state.collectedCount(pack);
     final p = state.progress(pack);
     final pct = (p * 100).toStringAsFixed(p < 0.1 && n > 0 ? 1 : 0);
-    final what = pack.knowsDisplay ? 'œuvres exposées' : 'œuvres';
+    final what = pack.knowsDisplay ? t('œuvres exposées') : t('œuvres');
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       ClipRRect(
         borderRadius: BorderRadius.circular(6),
         child: LinearProgressIndicator(value: p, minHeight: 8),
       ),
       const SizedBox(height: 6),
-      Text('$n / ${pack.numberOfWorks} $what découvertes · $pct %', style: Theme.of(context).textTheme.bodyMedium),
+      Text(t('{n} / {total} {what} découvertes · {pct} %', {'n': n, 'total': pack.numberOfWorks, 'what': what, 'pct': pct}), style: Theme.of(context).textTheme.bodyMedium),
     ]);
   }
 }
@@ -91,8 +128,9 @@ void showAdded(BuildContext context, AppState s, Artwork a, bool isNew) {
   final pct = (s.progress(p) * 100).toStringAsFixed(1);
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(
     content: Text(isNew
-        ? 'Nouvelle œuvre : ${a.title} — ${s.collectedCount(p)}/${p.numberOfWorks} à ${p.name} ($pct %)'
-        : 'Déjà dans ta collection : ${a.title}'),
+        ? t('Nouvelle œuvre : {title} — {n}/{total} à {museum} ({pct} %)',
+            {'title': a.title, 'n': s.collectedCount(p), 'total': p.numberOfWorks, 'museum': p.name, 'pct': pct})
+        : t('Déjà dans ta collection : {title}', {'title': a.title})),
   ));
 }
 
@@ -147,7 +185,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
     try {
       final cams = await availableCameras();
       if (cams.isEmpty) {
-        setState(() => _error = 'Aucune caméra trouvée.');
+        setState(() => _error = t('Aucune caméra trouvée.'));
         return;
       }
       final back = cams.firstWhere((c) => c.lensDirection == CameraLensDirection.back, orElse: () => cams.first);
@@ -163,8 +201,8 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
       });
     } on CameraException catch (e) {
       setState(() => _error = e.code == 'CameraAccessDenied'
-          ? 'Clara a besoin de la caméra pour reconnaître les œuvres. Autorise-la dans les réglages du téléphone.'
-          : 'Caméra indisponible : ${e.description ?? e.code}');
+          ? t('Clara a besoin de la caméra pour reconnaître les œuvres. Autorise-la dans les réglages du téléphone.')
+          : t('Caméra indisponible : {e}', {'e': e.description ?? e.code}));
     }
   }
 
@@ -203,7 +241,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
       await _showResult(cands, bytes);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Échec de la reconnaissance : $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('Échec de la reconnaissance : {e}', {'e': e}))));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -253,7 +291,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
     return ListenableBuilder(
       listenable: s,
       builder: (context, _) {
-        final label = s.current?.name ?? 'Reconnaître partout';
+        final label = s.current?.name ?? t('Reconnaître partout');
         return Stack(fit: StackFit.expand, children: [
           Container(color: Colors.black),
           if (c != null && c.value.isInitialized)
@@ -304,7 +342,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
               child: Padding(
                 padding: const EdgeInsets.only(bottom: 24),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  const Text('Cadre le tableau, puis appuie',
+                  Text(t('Cadre le tableau, puis appuie'),
                       style: TextStyle(color: Colors.white, shadows: [Shadow(blurRadius: 4)])),
                   const SizedBox(height: 12),
                   GestureDetector(
@@ -350,13 +388,13 @@ class MuseumPicker extends StatelessWidget {
         child: ListView(shrinkWrap: true, children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-            child: Text('Où es-tu ?', style: theme.textTheme.titleLarge),
+            child: Text(t('Où es-tu ?'), style: theme.textTheme.titleLarge),
           ),
           ListTile(
             leading: _radio(s.currentId == everywhere, theme),
             trailing: const Icon(Icons.public),
-            title: const Text('Reconnaître partout'),
-            subtitle: Text('Dans les ${s.packs.length} musées téléchargés'),
+            title: Text(t('Reconnaître partout')),
+            subtitle: Text(t('Dans les {n} musées téléchargés', {'n': s.packs.length})),
             onTap: () {
               s.setCurrent(everywhere);
               Navigator.pop(context);
@@ -381,7 +419,7 @@ class MuseumPicker extends StatelessWidget {
           ],
           ListTile(
             leading: const Icon(Icons.download_outlined),
-            title: const Text('Télécharger d\'autres musées'),
+            title: Text(t('Télécharger d\'autres musées')),
             onTap: () {
               Navigator.pop(context);
               onMore();
@@ -411,7 +449,7 @@ class ResultSheet extends StatelessWidget {
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('C\'est bien celle-ci ?', style: theme.textTheme.titleMedium),
+          Text(t('C\'est bien celle-ci ?'), style: theme.textTheme.titleMedium),
           const SizedBox(height: 12),
           ClipRRect(
             borderRadius: BorderRadius.circular(12),
@@ -423,16 +461,16 @@ class ResultSheet extends StatelessWidget {
           if (showMuseum || best.place.isNotEmpty)
             Text([if (showMuseum) best.pack.name, if (best.place.isNotEmpty) best.place].join(' · '),
                 style: theme.textTheme.bodySmall),
-          if (already) Text('Déjà dans ta collection', style: TextStyle(color: theme.colorScheme.primary)),
+          if (already) Text(t('Déjà dans ta collection'), style: TextStyle(color: theme.colorScheme.primary)),
           const SizedBox(height: 12),
           FilledButton.icon(
             onPressed: () => Navigator.pop(context, best),
             icon: const Icon(Icons.check),
-            label: Text(already ? 'Oui' : 'Oui, l\'ajouter à ma collection'),
+            label: Text(already ? t('Oui') : t('Oui, l\'ajouter à ma collection')),
           ),
           if (candidates.length > 1) ...[
             const SizedBox(height: 8),
-            Text('Ou peut-être :', style: theme.textTheme.labelLarge),
+            Text(t('Ou peut-être :'), style: theme.textTheme.labelLarge),
             for (final c in candidates.skip(1))
               ListTile(
                 contentPadding: EdgeInsets.zero,
@@ -445,7 +483,7 @@ class ResultSheet extends StatelessWidget {
                 onTap: () => Navigator.pop(context, c.artwork),
               ),
           ],
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Aucune de celles-ci')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(t('Aucune de celles-ci'))),
         ]),
       ),
     );
@@ -492,8 +530,11 @@ class CollectionScreen extends StatelessWidget {
           child: CustomScrollView(slivers: [
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-                child: Text('Ma collection', style: theme.textTheme.headlineSmall),
+                padding: const EdgeInsets.fromLTRB(16, 16, 4, 4),
+                child: Row(children: [
+                  Expanded(child: Text(t('Ma collection'), style: theme.textTheme.headlineSmall)),
+                  LanguageButton(state: state),
+                ]),
               ),
             ),
             SliverToBoxAdapter(
@@ -501,7 +542,8 @@ class CollectionScreen extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Text(total == 0
                     ? ''
-                    : '$total œuvre${total > 1 ? 's' : ''} dans ${counts.length} musée${counts.length > 1 ? 's' : ''}'),
+                    : t(total == 1 ? '{n} œuvre dans {m} musée' : counts.length == 1 ? '{n} œuvres dans {m} musée' : '{n} œuvres dans {m} musées',
+                        {'n': total, 'm': counts.length})),
               ),
             ),
             // --- favoris : apparaît dès le premier favori
@@ -512,7 +554,7 @@ class CollectionScreen extends StatelessWidget {
                   child: Row(children: [
                     const Icon(Icons.favorite, color: Colors.redAccent, size: 20),
                     const SizedBox(width: 8),
-                    Text('Favoris', style: theme.textTheme.titleMedium),
+                    Text(t('Favoris'), style: theme.textTheme.titleMedium),
                     const SizedBox(width: 6),
                     Text('${favorites.length}', style: theme.textTheme.bodySmall),
                   ]),
@@ -532,12 +574,12 @@ class CollectionScreen extends StatelessWidget {
               ),
             ],
             if (museums.isEmpty && favorites.isEmpty)
-              const SliverFillRemaining(
+              SliverFillRemaining(
                 hasScrollBody: false,
                 child: Center(
                   child: Padding(
                     padding: EdgeInsets.all(32),
-                    child: Text('Aucune œuvre pour l\'instant.\nScanne un tableau pour commencer ta collection.',
+                    child: Text(t('Aucune œuvre pour l\'instant.\nScanne un tableau pour commencer ta collection.'),
                         textAlign: TextAlign.center),
                   ),
                 ),
@@ -608,7 +650,9 @@ class _MuseumsScreenState extends State<MuseumsScreen> {
     final q = sortKey(_query.trim());
     return [
       for (final e in m.values)
-        if (q.isEmpty || sortKey('${e.name} ${e.city} ${e.countryName}').contains(q)) e
+        if (q.isEmpty ||
+            sortKey('${e.name} ${e.city} ${e.countryName} ${(museumNames[e.id] ?? const {}).values.join(' ')}').contains(q))
+          e
     ];
   }
 
@@ -616,9 +660,9 @@ class _MuseumsScreenState extends State<MuseumsScreen> {
     final messenger = ScaffoldMessenger.of(context);
     try {
       await widget.state.download(r);
-      messenger.showSnackBar(SnackBar(content: Text('${r.name} est prêt : tu peux y scanner, même hors ligne.')));
+      messenger.showSnackBar(SnackBar(content: Text(t('{name} est prêt : tu peux y scanner, même hors ligne.', {'name': r.name}))));
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('Téléchargement de ${r.name} impossible : $e')));
+      messenger.showSnackBar(SnackBar(content: Text(t('Téléchargement de {name} impossible : {e}', {'name': r.name, 'e': e}))));
     }
   }
 
@@ -640,14 +684,17 @@ class _MuseumsScreenState extends State<MuseumsScreen> {
             onRefresh: s.refreshCatalog,
             child: ListView(children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                child: Text('Musées', style: theme.textTheme.headlineSmall),
+                padding: const EdgeInsets.fromLTRB(16, 16, 4, 8),
+                child: Row(children: [
+                  Expanded(child: Text(t('Musées'), style: theme.textTheme.headlineSmall)),
+                  LanguageButton(state: s),
+                ]),
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                 child: TextField(
-                  decoration: const InputDecoration(
-                      prefixIcon: Icon(Icons.search), hintText: 'Musée, ville, pays…', border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                      prefixIcon: Icon(Icons.search), hintText: t('Musée, ville, pays…'), border: OutlineInputBorder(),
                       isDense: true),
                   onChanged: (v) => setState(() => _query = v),
                 ),
@@ -658,15 +705,16 @@ class _MuseumsScreenState extends State<MuseumsScreen> {
                   padding: const EdgeInsets.all(16),
                   child: Text(
                       s.catalog == null
-                          ? 'Liste des musées indisponible (${s.catalogError}) : seuls les musées déjà téléchargés '
-                              'sont affichés. Tire vers le bas pour réessayer.'
-                          : 'Liste des musées non actualisée (${s.catalogError}) : dernière liste connue affichée.',
+                          ? t('Liste des musées indisponible ({e}) : seuls les musées déjà téléchargés sont affichés. Tire vers le bas pour réessayer.',
+                              {'e': t(s.catalogError!)})
+                          : t('Liste des musées non actualisée ({e}) : dernière liste connue affichée.', {'e': t(s.catalogError!)}),
                       style: theme.textTheme.bodySmall),
                 ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                 child: Text(
-                    '${entries.length} musée${entries.length > 1 ? 's' : ''} · $installed sur ce téléphone',
+                    t(entries.length == 1 ? '{n} musée · {i} sur ce téléphone' : '{n} musées · {i} sur ce téléphone',
+                        {'n': entries.length, 'i': installed}),
                     style: theme.textTheme.bodySmall),
               ),
               for (final continent in continents)
@@ -677,7 +725,7 @@ class _MuseumsScreenState extends State<MuseumsScreen> {
                 if (i == 0)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
-                    child: Text(continent.toUpperCase(),
+                    child: Text(continentName(continent).toUpperCase(),
                         style: theme.textTheme.labelLarge
                             ?.copyWith(letterSpacing: 1.5, color: theme.colorScheme.primary)),
                   ),
@@ -687,7 +735,7 @@ class _MuseumsScreenState extends State<MuseumsScreen> {
                   title: Text(country, style: theme.textTheme.titleMedium),
                   subtitle: Text(() {
                     final n = cities.fold<int>(0, (a, c) => a + c.length);
-                    return '$n musée${n > 1 ? 's' : ''}';
+                    return t(n == 1 ? '{n} musée' : '{n} musées', {'n': n});
                   }()),
                   children: [
                     for (final museums in cities) ...[
@@ -727,7 +775,7 @@ class _MuseumsScreenState extends State<MuseumsScreen> {
         alignment: Alignment.centerLeft,
         child: TextButton.icon(
           icon: const Icon(Icons.download_for_offline_outlined),
-          label: Text('Télécharger les ${todo.length} musées (${formatBytes(bytes)})'),
+          label: Text(t('Télécharger les {n} musées ({size})', {'n': todo.length, 'size': formatBytes(bytes)})),
           onPressed: () async {
             for (final r in todo) {
               await _download(r);
@@ -751,7 +799,7 @@ class _MuseumsScreenState extends State<MuseumsScreen> {
           const SizedBox(height: 6),
           LinearProgressIndicator(value: progress > 0 ? progress : null),
           const SizedBox(height: 4),
-          Text('Téléchargement… ${(progress * 100).toStringAsFixed(0)} %'),
+          Text(t('Téléchargement… {pct} %', {'pct': (progress * 100).toStringAsFixed(0)})),
         ]),
       );
     }
@@ -767,7 +815,7 @@ class _MuseumsScreenState extends State<MuseumsScreen> {
             if (update)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
-                child: Text('Mise à jour disponible (${formatBytes(r.bytes)})',
+                child: Text(t('Mise à jour disponible ({size})', {'size': formatBytes(r.bytes)}),
                     style: TextStyle(color: theme.colorScheme.primary)),
               ),
           ]),
@@ -780,11 +828,11 @@ class _MuseumsScreenState extends State<MuseumsScreen> {
               final ok = await showDialog<bool>(
                 context: context,
                 builder: (_) => AlertDialog(
-                  title: Text('Supprimer ${p.name} ?'),
-                  content: const Text('Ta collection est conservée ; tu pourras retélécharger le musée.'),
+                  title: Text(t('Supprimer {name} ?', {'name': p.name})),
+                  content: Text(t('Ta collection est conservée ; tu pourras retélécharger le musée.')),
                   actions: [
-                    TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Annuler')),
-                    FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Supprimer')),
+                    TextButton(onPressed: () => Navigator.pop(context, false), child: Text(t('Annuler'))),
+                    FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(t('Supprimer'))),
                   ],
                 ),
               );
@@ -792,9 +840,9 @@ class _MuseumsScreenState extends State<MuseumsScreen> {
             }
           },
           itemBuilder: (_) => [
-            if (!isCurrent) const PopupMenuItem(value: 'scan', child: Text('Scanner dans ce musée')),
-            if (r != null && s.hasUpdate(r)) const PopupMenuItem(value: 'update', child: Text('Mettre à jour')),
-            const PopupMenuItem(value: 'delete', child: Text('Supprimer du téléphone')),
+            if (!isCurrent) PopupMenuItem(value: 'scan', child: Text(t('Scanner dans ce musée'))),
+            if (r != null && s.hasUpdate(r)) PopupMenuItem(value: 'update', child: Text(t('Mettre à jour'))),
+            PopupMenuItem(value: 'delete', child: Text(t('Supprimer du téléphone'))),
           ],
         ),
         leading: Icon(isCurrent ? Icons.radio_button_checked : Icons.check_circle_outline,
@@ -809,11 +857,11 @@ class _MuseumsScreenState extends State<MuseumsScreen> {
       subtitle: Text(r == null
           ? ''
           : compatible
-              ? '${r.works} œuvres · ${formatBytes(r.bytes)}'
-              : 'Nécessite une version plus récente de Clara'),
+              ? t('{n} œuvres · {size}', {'n': r.works, 'size': formatBytes(r.bytes)})
+              : t('Nécessite une version plus récente de Clara')),
       trailing: IconButton.filledTonal(
         icon: const Icon(Icons.download),
-        tooltip: 'Télécharger',
+        tooltip: t('Télécharger'),
         onPressed: compatible ? () => _download(r) : null,
       ),
     );
@@ -852,15 +900,14 @@ class _MuseumDetailScreenState extends State<MuseumDetailScreen> {
                 ProgressBlock(state: s, pack: p),
                 if (!p.knowsDisplay) ...[
                   const SizedBox(height: 6),
-                  Text('Ce musée ne publie pas la liste des œuvres exposées : toutes ses peintures connues sont '
-                      'listées, certaines peuvent être en réserve.',
+                  Text(t('Ce musée ne publie pas la liste des œuvres exposées : toutes ses peintures connues sont listées, certaines peuvent être en réserve.'),
                       style: Theme.of(context).textTheme.bodySmall),
                 ],
                 const SizedBox(height: 8),
                 if (!isCurrent)
                   FilledButton.tonalIcon(
                     icon: const Icon(Icons.center_focus_strong_outlined),
-                    label: const Text('Scanner dans ce musée'),
+                    label: Text(t('Scanner dans ce musée')),
                     onPressed: () => s.setCurrent(p.id),
                   ),
               ]),
@@ -868,8 +915,8 @@ class _MuseumDetailScreenState extends State<MuseumDetailScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               child: TextField(
-                decoration: const InputDecoration(
-                    prefixIcon: Icon(Icons.search), hintText: 'Titre, artiste…', border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                    prefixIcon: Icon(Icons.search), hintText: t('Titre, artiste…'), border: OutlineInputBorder(),
                     isDense: true),
                 onChanged: (v) => setState(() => _query = v),
               ),
@@ -885,7 +932,7 @@ class _MuseumDetailScreenState extends State<MuseumDetailScreen> {
                         borderRadius: BorderRadius.circular(6),
                         child: artThumb(a, width: 52, height: 52, cover: s.coverOf(a.id))),
                     title: Text(a.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-                    subtitle: Text([a.artist ?? 'Anonyme', if (a.place.isNotEmpty) a.place].join(' · '),
+                    subtitle: Text([a.artist ?? t('Anonyme'), if (a.place.isNotEmpty) a.place].join(' · '),
                         maxLines: 1, overflow: TextOverflow.ellipsis),
                     trailing: got
                         ? Icon(Icons.check_circle, color: Theme.of(context).colorScheme.primary)

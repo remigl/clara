@@ -1,0 +1,46 @@
+name: Noms des musées
+
+# Après chaque construction des packs, ajoute au catalog.json publié les noms des musées dans chaque langue
+# de l'app (libellés Wikidata). Ne reconstruit aucun pack : quelques requêtes, une minute.
+on:
+  workflow_run:
+    workflows: ['Packs musées']
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release dont le catalog.json doit recevoir les noms (vide = la plus récente qui en a un)"
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: catalog-names
+  cancel-in-progress: false
+
+jobs:
+  names:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Noms multilingues
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          pip install -q -r pipeline/requirements.txt
+          if [ -z "$TAG" ]; then TAG=$(bash .github/scripts/prev_catalog.sh "" cat); else
+            gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p catalog.json -D cat --clobber; fi
+          if [ -z "$TAG" ] || [ ! -f cat/catalog.json ]; then echo "::notice::Aucun catalogue publié"; exit 0; fi
+          echo "Release : $TAG"
+          cd pipeline
+          python -m clara_p0 name-catalog ../cat/catalog.json --registry museums.json
+          cd ..
+          gh release upload "$TAG" cat/catalog.json -R "$GITHUB_REPOSITORY" --clobber
+          python3 -c "import json;c=json.load(open('cat/catalog.json'));n=sum(1 for p in c['packs'] if p.get('names'));print(f'{n}/{len(c[\"packs\"])} musées nommés')"

@@ -259,7 +259,7 @@ def build(museum: Museum, sources: list[Source], artworks: list[Artwork], embedd
         "data_quality": museum.data_quality,
         "museum": {"id": museum.id, "name": museum.name, "name_local": museum.name_local, "city": museum.city,
                    "country": museum.country, "country_name": museum.country_name, "lat": museum.lat, "lon": museum.lon,
-                   "website": museum.website},
+                   "website": museum.website, "wikidata_qid": museum.wikidata_qid},
         "counts": {"artworks": len(artworks), "recognizable": len(recognizable), "progress_denominator": len(counted),
                    "with_thumbnail": len(thumb_info), "vectors": len(index)},
         "files": {str(p.relative_to(pack_dir)).replace("\\", "/"): {"bytes": p.stat().st_size, "sha256": _sha256(p)}

@@ -18,6 +18,8 @@ import 'package:onnxruntime_v2/onnxruntime_v2.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/sqlite3.dart';
 
+import 'i18n.dart';
+
 const int inputSize = 224;
 const String releasesApi = 'https://api.github.com/repos/remigl/clara/releases?per_page=10';
 const String catalogUrl = 'https://github.com/remigl/clara/releases/latest/download/catalog.json';
@@ -59,8 +61,9 @@ String countryFlag(String iso) {
   return String.fromCharCodes(code.codeUnits.map((c) => 0x1F1E6 + c - 65));
 }
 
+/// Nom du pays dans la langue de l'interface (repli : nom fourni par le pack ou le catalogue).
 String countryLabel(String iso, [String? name]) =>
-    (name != null && name.isNotEmpty) ? name : (countryNames[iso.toUpperCase()] ?? iso);
+    countryName(iso, (name != null && name.isNotEmpty) ? name : (countryNames[iso.toUpperCase()] ?? iso));
 
 /// Clé de tri des noms en français (insensible aux accents et à la casse).
 String sortKey(String s) {
@@ -160,11 +163,11 @@ class Artwork {
     if (room != null && room!.isNotEmpty) return room!;
     switch (status) {
       case 'on_display':
-        return 'Exposée';
+        return t('Exposée');
       case 'not_on_display':
-        return 'Non exposée actuellement';
+        return t('Non exposée actuellement');
       case 'temporarily_absent':
-        return 'Temporairement absente';
+        return t('Temporairement absente');
       default:
         return '';
     }
@@ -172,7 +175,7 @@ class Artwork {
 
   String get artistLine {
     final extra = [artistLife, artistNationality].whereType<String>().where((s) => s.isNotEmpty).join(', ');
-    final a = artist ?? 'Artiste inconnu';
+    final a = artist ?? t('Artiste inconnu');
     return extra.isEmpty ? a : '$a ($extra)';
   }
 }
@@ -206,7 +209,8 @@ class ArtistInfo {
 
   String? get lifeLine {
     String part(int? y, String? place, String verb) =>
-        [if (y != null) '$verb en $y', if (place != null && place.isNotEmpty) 'à $place'].join(' ');
+        [if (y != null) t('$verb en {y}', {'y': y}), if (place != null && place.isNotEmpty) t('à {place}', {'place': place})]
+            .join(' ');
     final born = part(birthYear, birthPlace, 'né');
     final died = part(deathYear, deathPlace, 'mort');
     final l = [born, died].where((x) => x.isNotEmpty).join(', ');
@@ -254,8 +258,8 @@ class MuseumPack {
   int get version => manifest['version'] as int;
   String? get builtAt => manifest['built_at'] as String?;
   Map<String, dynamic> get _m => (manifest['museum'] as Map?)?.cast<String, dynamic>() ?? const {};
-  String get name => (museum['name_local'] as String?) ?? (museum['name'] as String? ?? id);
-  String get city => (_m['city'] as String?) ?? (museum['city'] as String?) ?? '';
+  String get name => museumName(id, (museum['name_local'] as String?) ?? (museum['name'] as String? ?? id));
+  String get city => cityName((_m['city'] as String?) ?? (museum['city'] as String?) ?? '');
   String get country => (museum['country'] as String?) ?? '';
   String get countryName => countryLabel(country, _m['country_name'] as String?);
   int get numberOfWorks => (museum['number_of_works'] as int?) ?? 0;
@@ -397,8 +401,8 @@ class RemotePack {
   RemotePack(this.json);
   final Map<String, dynamic> json;
   String get id => json['id'] as String;
-  String get name => (json['name'] as String?) ?? id;
-  String get city => (json['city'] as String?) ?? '';
+  String get name => museumName(id, (json['name'] as String?) ?? id);
+  String get city => cityName((json['city'] as String?) ?? '');
   String get country => (json['country'] as String?) ?? '';
   String get countryName => countryLabel(country, json['country_name'] as String?);
   int get version => (json['version'] as num?)?.toInt() ?? 1;
@@ -511,6 +515,10 @@ class PackStore {
     final j = jsonDecode(body) as Map<String, dynamic>;
     final model = j['model_id'] as String?;
     final base = j['base_url'] as String?;
+    for (final p in (j['packs'] as List? ?? const [])) {
+      final names = (p as Map)['names'];
+      if (names is Map) museumNames[p['id'] as String] = names.cast<String, String>();
+    }
     return [
       for (final p in (j['packs'] as List? ?? const []))
         RemotePack({'model_id': model, 'base_url': base, ...(p as Map).cast<String, dynamic>()})
@@ -841,6 +849,7 @@ class AppState extends ChangeNotifier {
     final embedder = await Embedder.load();
     final photos = Directory('${(await getApplicationSupportDirectory()).path}/photos')..createSync(recursive: true);
     final s = AppState._(store, packStore, embedder, photos);
+    appLang = store.getSetting('lang') ?? deviceLang();
     for (final d in packStore.installedDirs()) {
       try {
         final p = await MuseumPack.loadDir(d);
@@ -853,6 +862,15 @@ class AppState extends ChangeNotifier {
     s.catalog = await packStore.cachedCatalog();
     unawaited(s.refreshCatalog());
     return s;
+  }
+
+  String get language => appLang;
+
+  void setLanguage(String code) {
+    if (!languages.containsKey(code) || code == appLang) return;
+    appLang = code;
+    store.setSetting('lang', code);
+    notifyListeners();
   }
 
   /// model_id commun (pack embarqué) : les packs du catalogue doivent avoir le même.

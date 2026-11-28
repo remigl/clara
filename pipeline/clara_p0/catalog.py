@@ -176,7 +176,55 @@ def _sha256(p: Path) -> str:
     return h.hexdigest()
 
 
-def merge(packs_dir: str, registry: str | None = None) -> Path:
+NAME_LANGS = ("fr", "en", "nl", "de", "es", "it")
+
+
+def _add_names(best: dict[str, dict]) -> None:
+    """Noms des musées dans chaque langue de l'app (libellés Wikidata), champ names du catalogue."""
+    from .sources import wikidata
+    for p in best.values():
+        if not p.get("_qid") and p["_entry"].get("search"):
+            try:
+                p["_qid"] = wikidata.resolve_qid(p["_entry"]["search"], p["_entry"].get("search_lang", "de"),
+                                                 hint=p["_entry"].get("search_hint"))
+            except Exception as ex:
+                print(f"  noms : {p['id']} non résolu ({ex})")
+    qids = sorted({p["_qid"] for p in best.values() if p.get("_qid")})
+    labels: dict[str, dict[str, str]] = {}
+    langs = ", ".join(f'"{l}"' for l in NAME_LANGS)
+    for i in range(0, len(qids), 200):
+        values = " ".join(f"wd:{q}" for q in qids[i:i + 200])
+        try:
+            rows = wikidata._sparql(f"""SELECT ?m ?l WHERE {{ VALUES ?m {{ {values} }}
+                ?m rdfs:label ?l . FILTER(LANG(?l) IN ({langs})) }}""")
+        except Exception as ex:
+            print(f"  noms : requête Wikidata en échec ({ex})")
+            continue
+        for b in rows:
+            labels.setdefault(b["m"]["value"].rsplit("/", 1)[-1], {})[b["l"]["xml:lang"]] = b["l"]["value"]
+    n = 0
+    for p in best.values():
+        if p.get("_qid"):
+            p["qid"] = p["_qid"]
+        if p.get("_qid") in labels:
+            p["names"] = labels[p["_qid"]]
+            n += 1
+    _notice(f"noms des musées en {len(NAME_LANGS)} langues : {n}/{len(best)} musées")
+
+
+def name_catalog(catalog_file: str, registry: str) -> None:
+    """Ajoute (ou met à jour) les noms multilingues d'un catalog.json déjà publié, sans reconstruire de pack."""
+    path = Path(catalog_file)
+    cat = json.loads(path.read_text(encoding="utf-8"))
+    reg = {e["id"]: e for e in load_registry(registry)}
+    best = {p["id"]: {**p, "_qid": p.get("qid") or reg.get(p["id"], {}).get("qid"), "_entry": reg.get(p["id"], {})}
+            for p in cat["packs"]}
+    _add_names(best)
+    cat["packs"] = [{k: v for k, v in best[p["id"]].items() if not k.startswith("_")} for p in cat["packs"]]
+    path.write_text(json.dumps(cat, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
+def merge(packs_dir: str, registry: str | None = None, names: bool = True) -> Path:
     """Assemble catalog.json à partir des manifestes et des zips présents dans packs_dir (cherchés récursivement,
     pour accepter les artefacts téléchargés de jobs parallèles)."""
     root = Path(packs_dir)
@@ -207,10 +255,13 @@ def merge(packs_dir: str, registry: str | None = None) -> Path:
             "data_quality": m.get("data_quality", 0), "model_id": m["model_id"],
             "recipe": m.get("recipe"), "built_at": m.get("built_at"),
             "file": z.name, "bytes": z.stat().st_size, "sha256": _sha256(z), "_zip": str(z),
+            "_qid": mu.get("wikidata_qid") or e.get("qid"), "_entry": e,
         }
     models = {p["model_id"] for p in best.values()}
     if len(models) > 1:
         raise SystemExit(f"packs construits avec des modèles différents : {models}")
+    if names:
+        _add_names(best)
     packs = sorted(best.values(), key=lambda p: (p["country_name"], p["city"], p["name"]))
     cat = {"format": 1, "model_id": models.pop() if models else None,
            "built_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),

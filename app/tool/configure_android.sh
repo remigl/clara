@@ -31,3 +31,28 @@ done
 
 echo "--- AndroidManifest.xml"; cat "$M"
 echo "--- minSdk"; grep -h -n "minSdk" android/app/build.gradle* || true
+
+# Logo : formes Bauhaus en #f9d8ff / #e4c6ff / #d2b5ff (app/icon, généré par tool/make_icon.py).
+# Icône classique + icône adaptative (fond uni, premier plan transparent).
+RES=android/app/src/main/res
+for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+  mkdir -p "$RES/mipmap-$d"
+  cp "icon/ic_launcher-$d.png" "$RES/mipmap-$d/ic_launcher.png"
+  cp "icon/ic_launcher_foreground-$d.png" "$RES/mipmap-$d/ic_launcher_foreground.png"
+done
+mkdir -p "$RES/mipmap-anydpi-v26" "$RES/values"
+cat > "$RES/mipmap-anydpi-v26/ic_launcher.xml" <<'XML'
+<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background"/>
+    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+    <monochrome android:drawable="@mipmap/ic_launcher_foreground"/>
+</adaptive-icon>
+XML
+cat > "$RES/values/ic_launcher_background.xml" <<'XML'
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#F9D8FF</color>
+</resources>
+XML
+echo "--- icône"; ls "$RES"/mipmap-*

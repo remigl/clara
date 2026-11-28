@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'artwork_screen.dart';
 import 'core.dart';
+import 'i18n.dart';
 import 'screens.dart' show artThumb, showAdded;
 
 /// Wildcards : des œuvres au hasard, dans des musées au hasard (parmi les musées téléchargés).
@@ -56,16 +57,16 @@ class _WildcardsScreenState extends State<WildcardsScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
               child: Row(children: [
-                Expanded(child: Text('Wildcards', style: theme.textTheme.headlineSmall)),
-                IconButton(tooltip: 'Nouveau tirage', icon: const Icon(Icons.shuffle), onPressed: _reshuffle),
+                Expanded(child: Text(t('Wildcards'), style: theme.textTheme.headlineSmall)),
+                IconButton(tooltip: t('Nouveau tirage'), icon: const Icon(Icons.shuffle), onPressed: _reshuffle),
               ]),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Text(
                 s.packs.length <= 1
-                    ? 'Des œuvres au hasard. Télécharge d\'autres musées pour élargir le tirage.'
-                    : 'Des œuvres au hasard parmi tes ${s.packs.length} musées. Balaie pour la suivante.',
+                    ? t('Des œuvres au hasard. Télécharge d\'autres musées pour élargir le tirage.')
+                    : t('Des œuvres au hasard parmi tes {n} musées. Balaie pour la suivante.', {'n': s.packs.length}),
                 style: theme.textTheme.bodySmall,
               ),
             ),
@@ -74,7 +75,7 @@ class _WildcardsScreenState extends State<WildcardsScreen> {
               child: _items.isEmpty
                   ? Center(
                       child: FilledButton.tonal(
-                          onPressed: widget.onOpenMuseums, child: const Text('Télécharger des musées')))
+                          onPressed: widget.onOpenMuseums, child: Text(t('Télécharger des musées'))))
                   : PageView.builder(
                       controller: _pc,
                       onPageChanged: (i) {
@@ -125,7 +126,7 @@ class _WildcardsScreenState extends State<WildcardsScreen> {
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
                   const SizedBox(height: 2),
-                  Text([a.artist ?? 'Artiste inconnu', if (a.date != null) a.date!].join(' · '),
+                  Text([a.artist ?? t('Artiste inconnu'), if (a.date != null) a.date!].join(' · '),
                       maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium),
                   const SizedBox(height: 2),
                   Text('${countryFlag(a.pack.country)}  ${a.pack.name}, ${a.pack.city}',
@@ -136,12 +137,12 @@ class _WildcardsScreenState extends State<WildcardsScreen> {
                 padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
                 child: Row(children: [
                   IconButton(
-                    tooltip: fav ? 'Retirer des favoris' : 'Ajouter aux favoris',
+                    tooltip: fav ? t('Retirer des favoris') : t('Ajouter aux favoris'),
                     icon: Icon(fav ? Icons.favorite : Icons.favorite_border, color: fav ? Colors.redAccent : null),
                     onPressed: () => s.toggleFavorite(a.id),
                   ),
                   IconButton(
-                    tooltip: got ? 'Dans ta collection' : 'Ajouter à ma collection',
+                    tooltip: got ? t('Dans ta collection') : t('Ajouter à ma collection'),
                     icon: Icon(got ? Icons.check_circle : Icons.add_circle_outline,
                         color: got ? theme.colorScheme.primary : null),
                     onPressed: got ? null : () => showAdded(context, s, a, s.add(a, via: 'wildcard')),
@@ -150,7 +151,7 @@ class _WildcardsScreenState extends State<WildcardsScreen> {
                   TextButton.icon(
                     onPressed: () => openArtwork(context, s, a, list: _items),
                     icon: const Icon(Icons.menu_book_outlined),
-                    label: const Text('Voir la fiche'),
+                    label: Text(t('Voir la fiche')),
                   ),
                 ]),
               ),

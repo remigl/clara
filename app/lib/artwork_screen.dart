@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import 'core.dart';
+import 'i18n.dart';
 import 'screens.dart' show artThumb, showAdded;
 
 // ---------------------------------------------------------------------------- navigation
@@ -54,14 +55,14 @@ class _ArtworkPagerState extends State<ArtworkPager> {
                     preferredSize: const Size.fromHeight(18),
                     child: Padding(
                       padding: const EdgeInsets.only(bottom: 6),
-                      child: Text('${_index + 1} / ${items.length}  ·  balaie pour passer à la suivante',
+                      child: Text(t('{i} / {n}  ·  balaie pour passer à la suivante', {'i': _index + 1, 'n': items.length}),
                           style: Theme.of(context).textTheme.labelSmall),
                     ),
                   )
                 : null,
             actions: [
               IconButton(
-                tooltip: fav ? 'Retirer des favoris' : 'Ajouter aux favoris',
+                tooltip: fav ? t('Retirer des favoris') : t('Ajouter aux favoris'),
                 icon: Icon(fav ? Icons.favorite : Icons.favorite_border, color: fav ? Colors.redAccent : null),
                 onPressed: () => s.toggleFavorite(a.id),
               ),
@@ -149,7 +150,7 @@ class _ArtworkBodyState extends State<ArtworkBody> {
       const SizedBox(height: 14),
       Text(a.title, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600)),
       const SizedBox(height: 2),
-      Text([a.artist ?? 'Artiste inconnu', if (a.date != null) a.date!].join(' · '),
+      Text([a.artist ?? t('Artiste inconnu'), if (a.date != null) a.date!].join(' · '),
           style: theme.textTheme.titleMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
       const SizedBox(height: 12),
 
@@ -161,9 +162,9 @@ class _ArtworkBodyState extends State<ArtworkBody> {
 
       // --- deux niveaux : l'œuvre / l'artiste
       SegmentedButton<bool>(
-        segments: const [
-          ButtonSegment(value: false, icon: Icon(Icons.image_outlined), label: Text('L\'œuvre')),
-          ButtonSegment(value: true, icon: Icon(Icons.person_outline), label: Text('L\'artiste')),
+        segments: [
+          ButtonSegment(value: false, icon: Icon(Icons.image_outlined), label: Text(t('L\'œuvre'))),
+          ButtonSegment(value: true, icon: Icon(Icons.person_outline), label: Text(t('L\'artiste'))),
         ],
         selected: {_artistTab},
         showSelectedIcon: false,
@@ -184,27 +185,27 @@ class _ArtworkBodyState extends State<ArtworkBody> {
       dims = '${f(a.heightCm!)} × ${f(a.widthCm!)} cm';
     }
     final facts = <(String, String?)>[
-      ('Date', a.date),
-      ('Technique', a.medium),
-      ('Dimensions', dims),
+      (t('Date'), a.date),
+      (t('Technique'), a.medium),
+      (t('Dimensions'), dims),
       ...a.facts.where((f) => f.$1 != 'Matériaux' || a.medium == null).map((f) => (f.$1, f.$2)),
-      ('Musée', '${a.pack.name}, ${a.pack.city}'),
-      ('Emplacement', a.place),
-      ('Inventaire', a.inventory),
+      (t('Musée'), '${a.pack.name}, ${a.pack.city}'),
+      (t('Emplacement'), a.place),
+      (t('Inventaire'), a.inventory),
     ];
     final glossary = a.pack.glossaryFor(a.id);
     return [
       if (a.description != null && a.description!.isNotEmpty) ...[
-        _heading(context, 'À propos', Icons.info_outline),
+        _heading(context, t('À propos'), Icons.info_outline),
         ExpandableText(a.description!, style: theme.textTheme.bodyLarge?.copyWith(height: 1.5)),
         _credit(context, a.descriptionCredit),
       ],
-      _heading(context, 'En bref', Icons.list_alt_outlined),
+      _heading(context, t('En bref'), Icons.list_alt_outlined),
       for (final (label, value) in facts)
         if (value != null && value.isNotEmpty) _row(context, label, value),
       for (final (title, items) in a.sections)
         if (items.isNotEmpty) ...[
-          _heading(context, title, _sectionIcons[title] ?? Icons.notes_outlined),
+          _heading(context, t(title), _sectionIcons[title] ?? Icons.notes_outlined),
           for (final (label, value) in items)
             if (label == 'Source')
               _credit(context, value)
@@ -214,7 +215,7 @@ class _ArtworkBodyState extends State<ArtworkBody> {
               _row(context, label, value),
         ],
       if (glossary.isNotEmpty) ...[
-        _heading(context, 'Pour comprendre', Icons.school_outlined),
+        _heading(context, t('Pour comprendre'), Icons.school_outlined),
         for (final g in glossary)
           Card(
             margin: const EdgeInsets.only(bottom: 8),
@@ -232,7 +233,7 @@ class _ArtworkBodyState extends State<ArtworkBody> {
             ),
           ),
       ],
-      _heading(context, 'Sources', Icons.link),
+      _heading(context, t('Sources'), Icons.link),
       if (a.credit != null) Text(a.credit!, style: theme.textTheme.bodySmall),
       if (a.sourceUrl != null) SelectableText(a.sourceUrl!, style: theme.textTheme.bodySmall),
     ];
@@ -247,9 +248,9 @@ class _ArtworkBodyState extends State<ArtworkBody> {
     if (artist == null) {
       return [
         const SizedBox(height: 24),
-        Text(a.artist ?? 'Artiste inconnu', style: theme.textTheme.titleLarge),
+        Text(a.artist ?? t('Artiste inconnu'), style: theme.textTheme.titleLarge),
         const SizedBox(height: 8),
-        const Text('Pas d\'informations publiques sur cet artiste pour l\'instant.'),
+        Text(t('Pas d\'informations publiques sur cet artiste pour l\'instant.')),
       ];
     }
     final life = [
@@ -263,27 +264,27 @@ class _ArtworkBodyState extends State<ArtworkBody> {
       if (artist.lifeLine != null)
         Padding(padding: const EdgeInsets.only(top: 2), child: Text(artist.lifeLine!, style: theme.textTheme.bodySmall)),
       if (artist.bio != null) ...[
-        _heading(context, 'Biographie', Icons.person_outline),
+        _heading(context, t('Biographie'), Icons.person_outline),
         ExpandableText(artist.bio!, style: theme.textTheme.bodyLarge?.copyWith(height: 1.5)),
         _credit(context, artist.bioCredit),
       ],
       if (artist.movements != null || artist.occupations != null || artist.style != null) ...[
-        _heading(context, 'Style et mouvements', Icons.palette_outlined),
-        if (artist.movements != null) _row(context, 'Mouvements', artist.movements!),
-        if (artist.occupations != null) _row(context, 'Métier', artist.occupations!),
-        if (artist.teachers != null) _row(context, 'Maîtres', artist.teachers!),
-        if (artist.students != null) _row(context, 'Élèves', artist.students!),
+        _heading(context, t('Style et mouvements'), Icons.palette_outlined),
+        if (artist.movements != null) _row(context, t('Mouvements'), artist.movements!),
+        if (artist.occupations != null) _row(context, t('Métier'), artist.occupations!),
+        if (artist.teachers != null) _row(context, t('Maîtres'), artist.teachers!),
+        if (artist.students != null) _row(context, t('Élèves'), artist.students!),
         if (artist.style != null) ...[
           const SizedBox(height: 6),
           ExpandableText(artist.style!, style: theme.textTheme.bodyMedium?.copyWith(height: 1.5)),
         ],
       ],
       if (artist.notableWorks != null) ...[
-        _heading(context, 'Œuvres principales', Icons.star_outline),
+        _heading(context, t('Œuvres principales'), Icons.star_outline),
         Text(artist.notableWorks!, style: theme.textTheme.bodyMedium?.copyWith(height: 1.5)),
       ],
       if (others.isNotEmpty) ...[
-        _heading(context, 'Du même artiste, ici', Icons.collections_outlined),
+        _heading(context, t('Du même artiste, ici'), Icons.collections_outlined),
         SizedBox(
           height: 160,
           child: ListView.separated(
@@ -314,7 +315,7 @@ class _ArtworkBodyState extends State<ArtworkBody> {
         ),
       ],
       if (artist.anecdotes != null) ...[
-        _heading(context, 'Anecdotes', Icons.lightbulb_outline),
+        _heading(context, t('Anecdotes'), Icons.lightbulb_outline),
         ExpandableText(artist.anecdotes!, style: theme.textTheme.bodyMedium?.copyWith(height: 1.5)),
       ],
       _credit(context, artist.extraCredit),
@@ -344,7 +345,7 @@ class _ArtworkBodyState extends State<ArtworkBody> {
           : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               SizedBox(
                   width: 116,
-                  child: Text(label, style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant))),
+                  child: Text(t(label), style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant))),
               Expanded(child: Text(value)),
             ]),
     );
@@ -394,7 +395,7 @@ class _ExpandableTextState extends State<ExpandableText> {
           TextButton(
             style: TextButton.styleFrom(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact),
             onPressed: () => setState(() => _open = !_open),
-            child: Text(_open ? 'Réduire' : 'Lire la suite'),
+            child: Text(_open ? t('Réduire') : t('Lire la suite')),
           ),
       ]);
     });
@@ -413,14 +414,14 @@ class _CollectRow extends StatelessWidget {
       return Row(children: [
         Icon(Icons.check_circle, color: theme.colorScheme.primary, size: 20),
         const SizedBox(width: 8),
-        const Text('Dans ta collection'),
+        Text(t('Dans ta collection')),
       ]);
     }
     return Align(
       alignment: Alignment.centerLeft,
       child: OutlinedButton.icon(
         icon: const Icon(Icons.add),
-        label: const Text('Je l\'ai vue : ajouter à ma collection'),
+        label: Text(t('Je l\'ai vue : ajouter à ma collection')),
         onPressed: () => showAdded(context, state, artwork, state.add(artwork, via: 'manual')),
       ),
     );
@@ -447,10 +448,10 @@ class _PhotoStrip extends StatelessWidget {
                   final ok = await showDialog<bool>(
                     context: context,
                     builder: (c) => AlertDialog(
-                      title: const Text('Supprimer cette photo ?'),
+                      title: Text(t('Supprimer cette photo ?')),
                       actions: [
-                        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annuler')),
-                        FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Supprimer')),
+                        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t('Annuler'))),
+                        FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(t('Supprimer'))),
                       ],
                     ),
                   );
@@ -481,11 +482,11 @@ class _PhotoStrip extends StatelessWidget {
         Expanded(
           child: ListView(scrollDirection: Axis.horizontal, children: [
             for (var i = 0; i < photos.length; i++)
-              tile(i, Image.file(photos[i].$2, fit: BoxFit.cover, cacheWidth: 160), 'Ta photo'),
-            tile(photos.length, artThumb(artwork), 'Image du musée'),
+              tile(i, Image.file(photos[i].$2, fit: BoxFit.cover, cacheWidth: 160), t('Ta photo')),
+            tile(photos.length, artThumb(artwork), t('Image du musée')),
           ]),
         ),
-        Text(selected < photos.length ? 'Ta photo' : 'Image du musée', style: theme.textTheme.labelSmall),
+        Text(selected < photos.length ? t('Ta photo') : t('Image du musée'), style: theme.textTheme.labelSmall),
       ]),
     );
   }
@@ -533,7 +534,7 @@ class _NoteBoxState extends State<NoteBox> {
         child: TextButton.icon(
           style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 4)),
           icon: const Icon(Icons.edit_note),
-          label: const Text('Ajouter une note'),
+          label: Text(t('Ajouter une note')),
           onPressed: () {
             setState(() => _editing = true);
           },
@@ -559,7 +560,7 @@ class _NoteBoxState extends State<NoteBox> {
                   maxLines: null,
                   minLines: 2,
                   textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration.collapsed(hintText: 'Ce que tu as ressenti, remarqué…'),
+                  decoration: InputDecoration.collapsed(hintText: t('Ce que tu as ressenti, remarqué…')),
                   onChanged: (_) {
                     _debounce?.cancel();
                     _debounce = Timer(const Duration(milliseconds: 500), _save);
@@ -575,7 +576,7 @@ class _NoteBoxState extends State<NoteBox> {
         ),
         if (_editing)
           IconButton(
-            tooltip: 'Terminer',
+            tooltip: t('Terminer'),
             visualDensity: VisualDensity.compact,
             icon: const Icon(Icons.check),
             onPressed: () {
@@ -596,9 +597,9 @@ class _NoteBoxState extends State<NoteBox> {
                 setState(() {});
               }
             },
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'edit', child: Text('Modifier')),
-              PopupMenuItem(value: 'delete', child: Text('Supprimer la note')),
+            itemBuilder: (_) => [
+              PopupMenuItem(value: 'edit', child: Text(t('Modifier'))),
+              PopupMenuItem(value: 'delete', child: Text(t('Supprimer la note'))),
             ],
           ),
       ]),

@@ -1,13 +1,10 @@
-**Clara v0.4.1 — plus de musées à Bruxelles, Bruges, Amsterdam et en Autriche**
+**Clara v0.4.2 — nouveau logo et choix de la langue**
 
-**Nouveaux musées**
-- **Bruxelles** : musée Magritte, musée Fin-de-Siècle, musées Wiertz et Meunier, musée d'Ixelles, musée Art & Histoire, musée de la Ville de Bruxelles, musée Charlier, collection Belfius.
-- **Bruges** : hôpital Saint-Jean (Memling), Arentshuis, Gruuthuse, église Notre-Dame, cathédrale Saint-Sauveur.
-- **Amsterdam** : Stedelijk, Amsterdam Museum, maison de Rembrandt, musées Van Loon et Willet-Holthuysen, Ons' Lieve Heer op Solder, Allard Pierson, Musée juif, collection Six.
-- **Autriche** : à Vienne, MAK, mumok, musée d'Histoire militaire, Dom Museum, Musée juif, Weltmuseum et Schottenstift ; à Salzbourg, Residenzgalerie, Salzburg Museum et Museum der Moderne ; à Graz, Alte Galerie et Neue Galerie ; à Linz, Lentos ; à Innsbruck, Ferdinandeum et château d'Ambras ; ailleurs, Landesmuseum de Basse-Autriche et abbayes de Kremsmünster et Klosterneuburg.
+- **Nouveau logo** : des formes géométriques façon Bauhaus (quart de disque, disque, arche, demi-disques) en trois tons de lilas. Il s'adapte aux formes d'icônes des différents téléphones.
+- **Langue de l'app** : français, English, Nederlands ou Deutsch, à choisir avec l'icône 🌐 en haut de « Ma collection » ou de « Musées ». Par défaut, celle du téléphone.
+- **Noms des musées dans ta langue** (d'après Wikidata), ainsi que les pays, les villes et les continents : *Musée du Louvre* / *Louvre Museum* / *Louvre*, *Vienne* / *Vienna* / *Wenen* / *Wien*…
+- **Noms propres** : plus de noms en majuscules ni de mélange de langues dans la liste des musées.
 
-**Corrigé** : le Louvre, la Wallace Collection, la galerie de l'Académie des beaux-arts de Vienne et le musée national des beaux-arts de Buenos Aires sont de retour.
+Les titres et descriptions des œuvres restent pour l'instant dans la langue de leur source (le plus souvent le français).
 
-Les musées déjà construits pour la v0.4.0 sont repris tels quels. Rien à retélécharger.
-
-Installation : télécharger `clara-v0.4.1.apk` et l'installer par-dessus la version précédente (ta collection est conservée).
+Installation : télécharger `clara-v0.4.2.apk` et l'installer par-dessus la version précédente (ta collection est conservée).

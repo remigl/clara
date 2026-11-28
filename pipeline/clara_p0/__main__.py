@@ -298,6 +298,10 @@ def main(argv=None):
     p.add_argument("--model-variant", default="dinov2-small"); p.add_argument("--force", default="")
     p.add_argument("--max-age-days", type=float, default=60); p.set_defaults(f=cmd_plan)
 
+    p = sub.add_parser("name-catalog", help="ajoute les noms multilingues des musées à un catalog.json publié")
+    p.add_argument("catalog")
+    p.add_argument("--registry", default="museums.json")
+    p.set_defaults(f=lambda a: __import__("clara_p0.catalog", fromlist=["x"]).name_catalog(a.catalog, a.registry))
     p = sub.add_parser("merge-catalog", help="assemble catalog.json à partir des packs construits séparément")
     p.add_argument("--packs", default="packs"); p.add_argument("--registry", default="museums.json")
     p.set_defaults(f=lambda a: __import__("clara_p0.catalog", fromlist=["x"]).merge(a.packs, a.registry))

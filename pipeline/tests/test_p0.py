@@ -302,7 +302,7 @@ def test_wikidata_details_and_catalog(tmp_path):
     row = sqlite3.connect(d / "catalog.db").execute(
         "SELECT description, facts_json FROM artwork WHERE id = ?", (arts2[0].id,)).fetchone()
     assert row[0] == "Un texte." and json.loads(row[1]) == [["Genre", "paysage"]]
-    cat = json.loads(catalog.merge(str(tmp_path / "packs")).read_text())
+    cat = json.loads(catalog.merge(str(tmp_path / "packs"), names=False).read_text())
     p = cat["packs"][0]
     assert p["id"] == "xx-test" and p["country_name"] == "Belgique" and p["file"] == "xx-test-v1.zip" and p["bytes"] > 0
 

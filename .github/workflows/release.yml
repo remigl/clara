@@ -1,7 +1,8 @@
 name: Release automatique
 
 # Dès que la version de l'app change (app/pubspec.yaml) sur main, crée la release v<version>
-# avec app/RELEASE_NOTES.md, puis lance la construction de l'APK et des packs musées pour cette release.
+# avec app/RELEASE_NOTES.md, puis lance la construction de l'APK et des packs musées pour cette release
+# (sauf [no-packs] dans le message du commit).
 # (Une release créée par le jeton GITHUB_TOKEN ne déclenche pas l'événement « release » :
 #  on lance donc explicitement les deux workflows, ce que GitHub autorise via workflow_dispatch.)
 on:
@@ -38,4 +39,9 @@ jobs:
             --title "Clara $TAG" --notes-file app/RELEASE_NOTES.md --latest
           echo "::notice::Release $TAG créée ; APK et packs en construction."
           gh workflow run android.yml -R "$GITHUB_REPOSITORY" --ref main -f release_tag="$TAG"
-          gh workflow run packs.yml -R "$GITHUB_REPOSITORY" --ref main -f release_tag="$TAG"
+          # [no-packs] dans le message du commit : seulement l'APK (les musées de la release précédente restent servis)
+          if git log -1 --format=%B "$GITHUB_SHA" | grep -q '\[no-packs\]'; then
+            echo "::notice::[no-packs] : packs musées non reconstruits pour $TAG."
+          else
+            gh workflow run packs.yml -R "$GITHUB_REPOSITORY" --ref main -f release_tag="$TAG"
+          fi
