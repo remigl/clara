@@ -93,7 +93,7 @@ class ArtworkBody extends StatefulWidget {
 
 class _ArtworkBodyState extends State<ArtworkBody> {
   bool _artistTab = false;
-  int _photo = 0; // index dans [photos personnelles…, image du musée]
+  int _photo = 0; // 0 = le tableau (image du musée), 1… = tes photos
 
   static const _sectionIcons = {
     'Description': Icons.subject,
@@ -114,26 +114,54 @@ class _ArtworkBodyState extends State<ArtworkBody> {
     final artist = a.pack.artist(a.artistId);
     final photos = s.photosOf(a.id);
     final views = <Widget Function(BoxFit)>[
-      for (final (_, f) in photos) (fit) => Image.file(f, fit: fit, errorBuilder: (_, __, ___) => artThumb(a, fit: fit)),
       (fit) => artThumb(a, fit: fit),
+      for (final (_, f) in photos) (fit) => Image.file(f, fit: fit, errorBuilder: (_, __, ___) => artThumb(a, fit: fit)),
     ];
     final cur = _photo.clamp(0, views.length - 1);
+    void fullscreen() => Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => Scaffold(
+              backgroundColor: Colors.black,
+              appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white),
+              body: InteractiveViewer(maxScale: 6, child: Center(child: views[cur](BoxFit.contain))),
+            )));
 
     return ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 40), children: [
-      // --- image : photo personnelle si elle existe, sinon l'image du musée
+      // --- le tableau ; un appui affiche ta photo (puis les suivantes, puis revient au tableau)
       GestureDetector(
-        onTap: () => Navigator.of(context).push(MaterialPageRoute(
-            builder: (_) => Scaffold(
-                  backgroundColor: Colors.black,
-                  appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white),
-                  body: InteractiveViewer(maxScale: 6, child: Center(child: views[cur](BoxFit.contain))),
-                ))),
+        onTap: photos.isEmpty ? fullscreen : () => setState(() => _photo = (cur + 1) % views.length),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(14),
           child: Container(
             height: 340,
             color: const Color(0xFFF3EEE8),
-            child: views[cur](BoxFit.contain),
+            child: Stack(fit: StackFit.expand, children: [
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 250),
+                child: KeyedSubtree(key: ValueKey(cur), child: views[cur](BoxFit.contain)),
+              ),
+              if (photos.isNotEmpty)
+                Positioned(
+                  left: 10,
+                  bottom: 10,
+                  child: _Badge(
+                    icon: cur == 0 ? Icons.photo_camera_outlined : Icons.image_outlined,
+                    text: cur == 0
+                        ? t('Touche pour voir ta photo')
+                        : photos.length > 1 && cur < photos.length
+                            ? t('Ta photo {i}/{n} · touche pour la suivante', {'i': cur, 'n': photos.length})
+                            : t('Ta photo · touche pour revenir au tableau'),
+                  ),
+                ),
+              Positioned(
+                right: 4,
+                top: 4,
+                child: IconButton(
+                  tooltip: t('Plein écran'),
+                  onPressed: fullscreen,
+                  icon: const Icon(Icons.fullscreen, color: Colors.white, shadows: [Shadow(blurRadius: 6)]),
+                ),
+              ),
+            ]),
           ),
         ),
       ),
@@ -428,7 +456,7 @@ class _CollectRow extends StatelessWidget {
   }
 }
 
-/// Vignettes des photos personnelles (et de l'image du musée, en dernier) ; appui long pour supprimer.
+/// Le tableau puis tes photos ; appui long sur une photo pour la supprimer.
 class _PhotoStrip extends StatelessWidget {
   const _PhotoStrip(
       {required this.state, required this.artwork, required this.photos, required this.selected, required this.onSelect});
@@ -443,7 +471,7 @@ class _PhotoStrip extends StatelessWidget {
     final theme = Theme.of(context);
     Widget tile(int i, Widget child, String label) => GestureDetector(
           onTap: () => onSelect(i),
-          onLongPress: i < photos.length
+          onLongPress: i > 0
               ? () async {
                   final ok = await showDialog<bool>(
                     context: context,
@@ -456,7 +484,7 @@ class _PhotoStrip extends StatelessWidget {
                     ),
                   );
                   if (ok == true) {
-                    state.deletePhoto(photos[i].$1);
+                    state.deletePhoto(photos[i - 1].$1);
                     onSelect(0);
                   }
                 }
@@ -481,12 +509,12 @@ class _PhotoStrip extends StatelessWidget {
       child: Row(children: [
         Expanded(
           child: ListView(scrollDirection: Axis.horizontal, children: [
-            for (var i = 0; i < photos.length; i++)
-              tile(i, Image.file(photos[i].$2, fit: BoxFit.cover, cacheWidth: 160), t('Ta photo')),
-            tile(photos.length, artThumb(artwork), t('Image du musée')),
+            tile(0, artThumb(artwork), t('Le tableau')),
+            for (var i = 1; i <= photos.length; i++)
+              tile(i, Image.file(photos[i - 1].$2, fit: BoxFit.cover, cacheWidth: 160), t('Ta photo')),
           ]),
         ),
-        Text(selected < photos.length ? t('Ta photo') : t('Image du musée'), style: theme.textTheme.labelSmall),
+        Text(selected == 0 ? t('Le tableau') : t('Ta photo'), style: theme.textTheme.labelSmall),
       ]),
     );
   }
@@ -602,6 +630,26 @@ class _NoteBoxState extends State<NoteBox> {
               PopupMenuItem(value: 'delete', child: Text(t('Supprimer la note'))),
             ],
           ),
+      ]),
+    );
+  }
+}
+
+/// Petite étiquette sur l'image.
+class _Badge extends StatelessWidget {
+  const _Badge({required this.icon, required this.text});
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(20)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(icon, size: 16, color: Colors.white),
+        const SizedBox(width: 6),
+        Text(text, style: const TextStyle(color: Colors.white, fontSize: 12)),
       ]),
     );
   }

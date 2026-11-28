@@ -335,6 +335,15 @@ const Map<String, Map<String, String>> _tr = {
   'Je l\'ai vue : ajouter à ma collection': {
     'en': 'I\'ve seen it: add to my collection', 'nl': 'Gezien: aan mijn collectie toevoegen', 'de': 'Gesehen: zu meiner Sammlung hinzufügen'},
   'Supprimer cette photo ?': {'en': 'Delete this photo?', 'nl': 'Deze foto verwijderen?', 'de': 'Dieses Foto löschen?'},
+  'Le tableau': {'en': 'The painting', 'nl': 'Het schilderij', 'de': 'Das Gemälde'},
+  'Touche pour voir ta photo': {'en': 'Tap to see your photo', 'nl': 'Tik om je foto te zien', 'de': 'Tippen für dein Foto'},
+  'Ta photo {i}/{n} · touche pour la suivante': {
+    'en': 'Your photo {i}/{n} · tap for the next', 'nl': 'Jouw foto {i}/{n} · tik voor de volgende',
+    'de': 'Dein Foto {i}/{n} · tippen für das nächste'},
+  'Ta photo · touche pour revenir au tableau': {
+    'en': 'Your photo · tap to go back to the painting', 'nl': 'Jouw foto · tik om terug te gaan naar het schilderij',
+    'de': 'Dein Foto · tippen, um zum Gemälde zurückzukehren'},
+  'Plein écran': {'en': 'Full screen', 'nl': 'Volledig scherm', 'de': 'Vollbild'},
   'Ta photo': {'en': 'Your photo', 'nl': 'Jouw foto', 'de': 'Dein Foto'},
   'Image du musée': {'en': 'Museum image', 'nl': 'Afbeelding van het museum', 'de': 'Bild des Museums'},
   'Ajouter une note': {'en': 'Add a note', 'nl': 'Notitie toevoegen', 'de': 'Notiz hinzufügen'},

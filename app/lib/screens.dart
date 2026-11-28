@@ -504,7 +504,10 @@ class CollectionScreen extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Expanded(
           child: Stack(fit: StackFit.expand, children: [
-            ClipRRect(borderRadius: BorderRadius.circular(8), child: artThumb(a, cover: state.coverOf(a.id))),
+            ClipRRect(borderRadius: BorderRadius.circular(8), child: artThumb(a)),
+            if (state.coverOf(a.id) != null)
+              const Positioned(
+                  left: 4, bottom: 4, child: Icon(Icons.photo_camera, color: Colors.white, size: 16, shadows: [Shadow(blurRadius: 3)])),
             if (showFav && state.isFavorite(a.id))
               const Positioned(
                   right: 4, top: 4, child: Icon(Icons.favorite, color: Colors.white, size: 16, shadows: [Shadow(blurRadius: 3)])),
@@ -930,7 +933,7 @@ class _MuseumDetailScreenState extends State<MuseumDetailScreen> {
                   return ListTile(
                     leading: ClipRRect(
                         borderRadius: BorderRadius.circular(6),
-                        child: artThumb(a, width: 52, height: 52, cover: s.coverOf(a.id))),
+                        child: artThumb(a, width: 52, height: 52)),
                     title: Text(a.title, maxLines: 1, overflow: TextOverflow.ellipsis),
                     subtitle: Text([a.artist ?? t('Anonyme'), if (a.place.isNotEmpty) a.place].join(' · '),
                         maxLines: 1, overflow: TextOverflow.ellipsis),
