@@ -147,9 +147,8 @@ jobs:
             pipeline/packs/*.zip
       - name: Publier dans la release
         if: github.event_name == 'release' || inputs.release_tag != ''
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ github.event.release.tag_name || inputs.release_tag }}
-          files: |
-            pipeline/packs/catalog.json
-            pipeline/packs/*.zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
+        # gh release upload n'ajoute que les fichiers (sans modifier la release elle-même)
+        run: gh release upload "$TAG" pipeline/packs/catalog.json pipeline/packs/*.zip -R "$GITHUB_REPOSITORY" --clobber

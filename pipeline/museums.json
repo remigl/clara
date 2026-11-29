@@ -1242,14 +1242,14 @@
    "city": "Salzbourg"
   },
   {
-   "id": "at-altegalerie-graz",
+   "id": "at-joanneum",
    "source": "wikidata",
-   "search": "Alte Galerie",
+   "search": "Universalmuseum Joanneum",
    "search_lang": "de",
    "country": "AT",
    "country_name": "Autriche",
    "city": "Graz",
-   "search_hint": "Graz"
+   "match": "both"
   },
   {
    "id": "at-neuegalerie-graz",
