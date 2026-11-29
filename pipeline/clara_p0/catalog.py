@@ -220,6 +220,10 @@ def name_catalog(catalog_file: str, registry: str) -> None:
     """Ajoute (ou met à jour) les noms multilingues d'un catalog.json déjà publié, sans reconstruire de pack."""
     path = Path(catalog_file)
     cat = json.loads(path.read_text(encoding="utf-8"))
+    empty = [p["id"] for p in cat["packs"] if not p.get("recognizable")]
+    if empty:  # aucune image libre : rien à scanner, musée non proposé
+        _notice(f"retirés du catalogue (aucune œuvre reconnaissable) : {', '.join(empty)}")
+        cat["packs"] = [p for p in cat["packs"] if p.get("recognizable")]
     reg = {e["id"]: e for e in load_registry(registry)}
     best = {p["id"]: {**p, "_qid": p.get("qid") or reg.get(p["id"], {}).get("qid"), "_entry": reg.get(p["id"], {})}
             for p in cat["packs"]}
