@@ -2,7 +2,8 @@ name: Packs musées (republier)
 
 # Republie dans une release les packs et le catalog.json déjà construits par un run précédent
 # (si l'étape de publication a échoué), sans rien reconstruire.
-# Déclenchement : modifier .github/republish.json  {"run_id": <id du run « Packs musées »>, "tag": "vX.Y.Z"}
+# Déclenchement : modifier .github/republish.json
+#   {"run_id": <id du run>, "tag": "vX.Y.Z", "artifact": "catalog" (packs, défaut) ou "clara-apk" (APK)}
 on:
   push:
     branches: [main]
@@ -25,8 +26,9 @@ jobs:
         run: |
           set -euo pipefail
           RUN=$(jq -r .run_id .github/republish.json); TAG=$(jq -r .tag .github/republish.json)
-          echo "Run $RUN -> release $TAG"
-          gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n catalog -D out
-          ls out | head; echo "$(ls out/*.zip | wc -l) packs"
-          gh release upload "$TAG" out/catalog.json out/*.zip -R "$GITHUB_REPOSITORY" --clobber
-          echo "::notice::catalog.json et $(ls out/*.zip | wc -l) packs publiés dans $TAG"
+          ART=$(jq -r '.artifact // "catalog"' .github/republish.json)
+          echo "Run $RUN ($ART) -> release $TAG"
+          gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n "$ART" -D out
+          ls out | head
+          gh release upload "$TAG" out/* -R "$GITHUB_REPOSITORY" --clobber
+          echo "::notice::$(ls out | wc -l) fichiers ($ART) publiés dans $TAG"

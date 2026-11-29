@@ -131,11 +131,11 @@ jobs:
 
       - name: Joindre l'APK à la release
         if: github.event_name == 'release' || inputs.release_tag != ''
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ github.event.release.tag_name || inputs.release_tag }}
-          files: clara-*.apk
-          body_path: app/RELEASE_NOTES.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
+        # gh release upload n'ajoute que le fichier (modifier la release elle-même est refusé)
+        run: gh release upload "$TAG" clara-*.apk -R "$GITHUB_REPOSITORY" --clobber
 
       - name: Journal en annotations
         if: failure()
