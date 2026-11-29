@@ -38,8 +38,8 @@ def code_hash() -> str:
 # Version du code de fabrication prise en compte dans l'empreinte des packs. Figée (et non plus calculée
 # à chaque modification du pipeline) : une correction qui ne change pas le contenu des packs déjà construits
 # ne doit pas tout reconstruire. À changer à la main quand le contenu des packs change (nouvelles rubriques…).
-# Valeur actuelle = code_hash() de la v0.4.0.
-CODE_VERSION = "93842367989bcb27bc659a46fc403a598076d80ad6a1bf9f79279592382cdfb8"
+# (v0.4 : code_hash() de la v0.4.0.)
+CODE_VERSION = "v0.5-fiches-fr-en-de"  # v0.5 : fiches en français, anglais et allemand
 
 
 def recipe(entry: dict, model: str, code: str | None = None) -> str:
@@ -128,6 +128,7 @@ def build_one(entry: dict, emb, out: str, cache: str, version: int = 1, model: s
             print("API SMK indisponible : notices en cache réutilisées")
             items = smk.load_raw(raw_dir)
         arts = smk.select(items, paintings_only=True, on_display_only=True)
+        translations = {}
         if qid:  # croisement avec Wikidata par numéro d'inventaire : artistes, contexte, provenance, Wikipédia
             try:
                 wd_dir = Path(cache) / f"wikidata_{entry['id']}"
@@ -136,10 +137,14 @@ def build_one(entry: dict, emb, out: str, cache: str, version: int = 1, model: s
                 know = knowledge.gather(raw, Path(cache) / "knowledge.json")
                 n = wikidata.enrich_by_inventory(arts, raw, know, entry["id"])
                 _notice(f"{entry['id']} : {n}/{len(arts)} œuvres croisées avec Wikidata")
+                from .__main__ import translate_wikidata
+                translations = translate_wikidata(
+                    raw, wd_dir, cache, raw.get("lang", "fr"), entry["id"],
+                    base=lambda _l: smk.select(items, paintings_only=True, on_display_only=True))
             except Exception as e:
                 print(f"Croisement Wikidata impossible ({e.__class__.__name__}: {e}) : pack sans enrichissement")
         d = pack.build(smk.MUSEUM, [smk.SOURCE, wikidata.SOURCE], arts, emb, out, cache, version=version,
-                       keypoints=False, recipe=recipe(entry, model))
+                       keypoints=False, recipe=recipe(entry, model), translations=translations)
     elif entry["source"] == "wikidata":
         d = build_wikidata_pack(qid, entry["id"], emb, out, cache, version=version,
                                 lang=entry.get("lang", "fr"), city=entry.get("city"),

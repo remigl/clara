@@ -106,11 +106,37 @@ def download_images(artworks: list[Artwork], cache_dir: Path, workers: int = 4) 
 
 # --------------------------------------------------------------------------- build
 
+def _write_translations(db, translations: dict[str, list[Artwork]], ids: set[str]) -> None:
+    """Fiches traduites : seulement les champs textuels ; une ligne par œuvre et par langue."""
+    for tl, arts in translations.items():
+        seen: set[str] = set()
+        for a in arts:
+            if a.id not in ids or a.id in seen:
+                continue
+            seen.add(a.id)
+            db.execute("INSERT INTO artwork_i18n VALUES (?,?,?,?,?,?,?,?,?,?,?)", (
+                a.id, tl, a.title, a.artist_display, a.description, a.description_credit, a.medium,
+                a.artist_nationality,
+                json.dumps([list(f) for f in a.facts], ensure_ascii=False) if a.facts else None,
+                json.dumps([[t, [list(i) for i in items]] for t, items in a.sections], ensure_ascii=False)
+                if a.sections else None,
+                a.credit_line))
+            if a.artist_qid or a.artist_display:
+                db.execute("INSERT OR IGNORE INTO artist_i18n VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (
+                    a.artist_qid or f"name:{a.artist_display}", tl, a.artist_display, a.artist_nationality,
+                    a.artist_birth_place, a.artist_death_place, a.artist_occupations, a.artist_movements,
+                    a.artist_teachers, a.artist_students, a.artist_bio, a.artist_bio_credit, a.artist_notable_works,
+                    a.artist_style, a.artist_anecdotes, a.artist_extra_credit))
+            for term, text, credit in a.glossary:
+                db.execute("INSERT OR IGNORE INTO glossary_i18n VALUES (?,?,?,?,?)", (a.id, tl, term, text, credit))
+
+
 def build(museum: Museum, sources: list[Source], artworks: list[Artwork], embedder: Embedder,
           out_dir: str | Path, cache_dir: str | Path = "cache", version: int = 1,
           views=DEFAULT_REFERENCE_VIEWS, thumbs: bool = True, embed_restricted: bool = False,
           zip_pack: bool = True, max_images: int | None = None, keypoints: bool = True,
-          recipe: str | None = None) -> Path:
+          recipe: str | None = None, translations: dict[str, list[Artwork]] | None = None,
+          lang: str = "fr") -> Path:
     """Construit un pack. Par défaut (politique v1, ARCHITECTURE.md §3.2), seules les images « open »
     sont encodées et affichées ; les autres œuvres restent dans le catalogue, sans image."""
     t0 = time.perf_counter()
@@ -247,6 +273,7 @@ def build(museum: Museum, sources: list[Source], artworks: list[Artwork], embedd
         db.execute("INSERT INTO artwork_embedding VALUES (?,?,?,?)", (row, aid, vi, kind))
     for aid, (o, n) in offsets.items():
         db.execute("INSERT INTO artwork_keypoints VALUES (?,?,?)", (aid, o, n))
+    _write_translations(db, translations or {}, set(uniq))
     db.execute("INSERT INTO artwork_fts(artwork_fts) VALUES ('rebuild')")
     db.commit()
     db.execute("VACUUM")
@@ -254,7 +281,7 @@ def build(museum: Museum, sources: list[Source], artworks: list[Artwork], embedd
 
     files = sorted(p for p in pack_dir.rglob("*") if p.is_file())
     manifest = {
-        "id": museum.id, "version": version, "built_at": now, "model_id": embedder.model_id, "recipe": recipe,
+        "id": museum.id, "version": version, "built_at": now, "model_id": embedder.model_id, "recipe": recipe, "lang": lang, "langs": [lang, *sorted(translations or {})],
         "embedding_dim": embedder.dim, "embedding_dtype": "int8", "reference_views": list(views),
         "data_quality": museum.data_quality,
         "museum": {"id": museum.id, "name": museum.name, "name_local": museum.name_local, "city": museum.city,

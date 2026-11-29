@@ -170,7 +170,7 @@ def wiki_full(pages: list[tuple[str, str]], cache: Cache, pause: float = 0.1) ->
 def iconclass_labels(codes: set[str], cache: Cache, lang: str = "fr", pause: float = 0.1) -> dict[str, str]:
     import requests
 
-    store = cache.data.setdefault("iconclass", {})
+    store = cache.data.setdefault("iconclass" if lang == "fr" else f"iconclass_{lang}", {})
     todo = sorted(c for c in codes if c not in store)
     if todo:
         print(f"  Iconclass : {len(todo)} codes", flush=True)

@@ -83,16 +83,16 @@ class Artwork {
   Artwork.fromRow(Row r, this.pack)
       : id = r['id'] as String,
         museumId = r['museum_id'] as String,
-        title = (r['title'] as String?) ?? 'Sans titre',
-        artist = r['artist_display'] as String?,
+        title = _tr(r, 'title') ?? t('Sans titre'),
+        artist = _tr(r, 'artist_display'),
         artistLife = r['artist_life'] as String?,
-        artistNationality = r['artist_nationality'] as String?,
+        artistNationality = _tr(r, 'artist_nationality'),
         date = r['date_display'] as String?,
-        medium = r['medium'] as String?,
-        description = r['description'] as String?,
-        descriptionCredit = r['description_credit'] as String?,
-        facts = _parseFacts(r['facts_json'] as String?),
-        sections = _parseSections(r['sections_json'] as String?),
+        medium = _tr(r, 'medium'),
+        description = _tr(r, 'description'),
+        descriptionCredit = _tr(r, 'description_credit'),
+        facts = _parseFacts(_tr(r, 'facts_json')),
+        sections = _parseSections(_tr(r, 'sections_json')),
         artistId = r['artist_id'] as String?,
         room = r['room'] as String?,
         status = (r['exhibition_status'] as String?) ?? 'unknown',
@@ -101,7 +101,14 @@ class Artwork {
         widthCm = (r['width_cm'] as num?)?.toDouble(),
         sourceUrl = r['source_url'] as String?,
         thumb = r['local_path'] as String?,
-        credit = r['credit_line'] as String?;
+        credit = _tr(r, 'credit_line');
+
+  /// Valeur traduite (colonne t_<nom>, jointure artwork_i18n) si elle existe, sinon celle du pack.
+  static String? _tr(Row r, String col) {
+    final k = 't_$col';
+    final v = r.keys.contains(k) ? r[k] as String? : null;
+    return (v != null && v.isNotEmpty) ? v : r[col] as String?;
+  }
 
   final MuseumPack pack;
   final String id;
@@ -182,23 +189,29 @@ class Artwork {
 
 /// L'artiste, croisé depuis Wikidata et Wikipédia.
 class ArtistInfo {
-  ArtistInfo.fromRow(Row r)
-      : name = (r['name'] as String?) ?? 'Artiste inconnu',
+  ArtistInfo.fromRow(Row r, [Row? tr])
+      : name = _pick(tr, r, 'name') ?? t('Artiste inconnu'),
         birthYear = r['birth_year'] as int?,
         deathYear = r['death_year'] as int?,
-        nationality = r['nationality'] as String?,
-        birthPlace = r['birth_place'] as String?,
-        deathPlace = r['death_place'] as String?,
-        occupations = r['occupations'] as String?,
-        movements = r['movements'] as String?,
-        teachers = r['teachers'] as String?,
-        students = r['students'] as String?,
-        bio = r['bio'] as String?,
-        bioCredit = r['bio_credit'] as String?,
-        notableWorks = _col(r, 'notable_works'),
-        style = _col(r, 'style'),
-        anecdotes = _col(r, 'anecdotes'),
-        extraCredit = _col(r, 'extra_credit');
+        nationality = _pick(tr, r, 'nationality'),
+        birthPlace = _pick(tr, r, 'birth_place'),
+        deathPlace = _pick(tr, r, 'death_place'),
+        occupations = _pick(tr, r, 'occupations'),
+        movements = _pick(tr, r, 'movements'),
+        teachers = _pick(tr, r, 'teachers'),
+        students = _pick(tr, r, 'students'),
+        bio = _pick(tr, r, 'bio'),
+        bioCredit = tr != null && (tr['bio'] as String?) != null ? tr['bio_credit'] as String? : r['bio_credit'] as String?,
+        notableWorks = _pick(tr, r, 'notable_works'),
+        style = _pick(tr, r, 'style'),
+        anecdotes = _pick(tr, r, 'anecdotes'),
+        extraCredit = _pick(tr, r, 'extra_credit');
+
+  /// Champ traduit (artist_i18n) s'il existe, sinon celui du pack.
+  static String? _pick(Row? tr, Row r, String c) {
+    final v = tr == null ? null : tr[c] as String?;
+    return (v != null && v.isNotEmpty) ? v : _col(r, c);
+  }
 
   final String name;
   final int? birthYear, deathYear;
@@ -253,6 +266,28 @@ class MuseumPack {
   final Map<String, Object?> museum;
   final Set<String> _countable;
 
+  /// Langue des fiches du pack et langues traduites (packs v0.5+ : fr, en, de).
+  String get primaryLang => (manifest['lang'] as String?) ?? 'fr';
+  List<String> get langs => [for (final l in (manifest['langs'] as List? ?? const [])) l as String];
+
+  /// Langue de l'app disponible en traduction dans ce pack (sinon : fiches dans la langue du pack).
+  /// Repli : anglais (pour le néerlandais, par exemple), plutôt que la langue du pack.
+  String? get _tl {
+    if (appLang == primaryLang) return null;
+    if (langs.contains(appLang)) return appLang;
+    return primaryLang != 'en' && langs.contains('en') ? 'en' : null;
+  }
+
+  String get _sel {
+    final tl = _tl;
+    if (tl == null) return _artworkSelect;
+    return 'SELECT a.*, i.local_path, i.credit_line, t.title AS t_title, t.artist_display AS t_artist_display, '
+        't.description AS t_description, t.description_credit AS t_description_credit, t.medium AS t_medium, '
+        't.artist_nationality AS t_artist_nationality, t.facts_json AS t_facts_json, t.sections_json AS t_sections_json, '
+        't.credit_line AS t_credit_line FROM artwork a LEFT JOIN artwork_image i ON i.artwork_id = a.id '
+        "LEFT JOIN artwork_i18n t ON t.artwork_id = a.id AND t.lang = '$tl'";
+  }
+
   String get id => manifest['id'] as String;
   String get modelId => manifest['model_id'] as String;
   int get version => manifest['version'] as int;
@@ -306,22 +341,32 @@ class MuseumPack {
   void close() => db.dispose();
 
   Artwork? artwork(String id) {
-    final r = db.select('$_artworkSelect WHERE a.id = ?', [id]);
+    final r = db.select('$_sel WHERE a.id = ?', [id]);
     return r.isEmpty ? null : Artwork.fromRow(r.first, this);
   }
 
   List<Artwork> all() => [
-        for (final r in db.select('$_artworkSelect ORDER BY a.room IS NULL, a.room, a.title')) Artwork.fromRow(r, this)
+        for (final r in db.select('$_sel ORDER BY a.room IS NULL, a.room, a.title')) Artwork.fromRow(r, this)
       ];
 
   ArtistInfo? artist(String? id) {
     if (id == null) return null;
     final r = db.select('SELECT * FROM artist WHERE id = ?', [id]);
-    return r.isEmpty ? null : ArtistInfo.fromRow(r.first);
+    if (r.isEmpty) return null;
+    final tl = _tl;
+    final tr = tl == null ? null : db.select('SELECT * FROM artist_i18n WHERE artist_id = ? AND lang = ?', [id, tl]);
+    return ArtistInfo.fromRow(r.first, (tr == null || tr.isEmpty) ? null : tr.first);
   }
 
   /// Notions expliquées (mouvements, genres) liées à une œuvre. Les packs anciens n'ont pas ces tables.
   List<GlossaryEntry> glossaryFor(String artworkId) {
+    final tl = _tl;
+    if (tl != null) {
+      final g = db.select('SELECT term, text, credit FROM glossary_i18n WHERE artwork_id = ? AND lang = ?', [artworkId, tl]);
+      if (g.isNotEmpty) {
+        return [for (final r in g) GlossaryEntry(r['term'] as String, r['text'] as String, r['credit'] as String?)];
+      }
+    }
     try {
       return [
         for (final r in db.select(
@@ -340,7 +385,7 @@ class MuseumPack {
     if (artistId == null) return const [];
     return [
       for (final r in db.select(
-          '$_artworkSelect WHERE a.artist_id = ? AND a.id != ? ORDER BY i.local_path IS NULL, a.date_start LIMIT ?',
+          '$_sel WHERE a.artist_id = ? AND a.id != ? ORDER BY i.local_path IS NULL, a.date_start LIMIT ?',
           [artistId, excludeId, limit]))
         Artwork.fromRow(r, this)
     ];
@@ -349,7 +394,7 @@ class MuseumPack {
   /// Œuvres tirées au hasard (avec image), hors [exclude].
   List<Artwork> randomArtworks(int n, Set<String> exclude) {
     final out = <Artwork>[];
-    for (final r in db.select('$_artworkSelect WHERE i.local_path IS NOT NULL ORDER BY RANDOM() LIMIT ?', [n * 3])) {
+    for (final r in db.select('$_sel WHERE i.local_path IS NOT NULL ORDER BY RANDOM() LIMIT ?', [n * 3])) {
       final id = r['id'] as String;
       if (exclude.contains(id)) continue;
       out.add(Artwork.fromRow(r, this));
@@ -366,11 +411,20 @@ class MuseumPack {
         .map((t) => '"$t"*')
         .join(' ');
     if (terms.isEmpty) return all();
-    final r = db.select(
-        'SELECT a.*, i.local_path, i.credit_line FROM artwork_fts f JOIN artwork a ON a.rowid = f.rowid '
-        'LEFT JOIN artwork_image i ON i.artwork_id = a.id WHERE artwork_fts MATCH ? LIMIT 200',
-        [terms]);
-    return [for (final row in r) Artwork.fromRow(row, this)];
+    final ids = <String>{
+      for (final row in db.select(
+          'SELECT a.id FROM artwork_fts f JOIN artwork a ON a.rowid = f.rowid WHERE artwork_fts MATCH ? LIMIT 200', [terms]))
+        row['id'] as String,
+    };
+    if (langs.length > 1) {
+      // titres et artistes traduits (pas dans l'index plein texte)
+      for (final row in db.select(
+          'SELECT DISTINCT artwork_id FROM artwork_i18n WHERE title LIKE ? OR artist_display LIKE ? LIMIT 200',
+          ['%${text.trim()}%', '%${text.trim()}%'])) {
+        ids.add(row['artwork_id'] as String);
+      }
+    }
+    return [for (final id in ids) if (artwork(id) case final a?) a];
   }
 
   /// Plus proches œuvres : max sur les vues de la requête et les vues de référence d'une même œuvre.

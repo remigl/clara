@@ -149,6 +149,49 @@ CREATE TABLE artwork_keypoints (         -- descripteurs locaux pour la vérific
 );
 
 -- recherche plein texte hors ligne (titre, artiste, description)
+-- Fiches dans les autres langues de l'app (la langue du pack est dans artwork / artist / glossary).
+CREATE TABLE artwork_i18n (
+  artwork_id         TEXT NOT NULL,
+  lang               TEXT NOT NULL,        -- 'en', 'de', …
+  title              TEXT,
+  artist_display     TEXT,
+  description        TEXT,
+  description_credit TEXT,
+  medium             TEXT,
+  artist_nationality TEXT,
+  facts_json         TEXT,
+  sections_json      TEXT,
+  credit_line        TEXT,
+  PRIMARY KEY (artwork_id, lang)
+);
+CREATE TABLE artist_i18n (
+  artist_id        TEXT NOT NULL,
+  lang             TEXT NOT NULL,
+  name             TEXT,
+  nationality      TEXT,
+  birth_place      TEXT,
+  death_place      TEXT,
+  occupations      TEXT,
+  movements        TEXT,
+  teachers         TEXT,
+  students         TEXT,
+  bio              TEXT,
+  bio_credit       TEXT,
+  notable_works    TEXT,
+  style            TEXT,
+  anecdotes        TEXT,
+  extra_credit     TEXT,
+  PRIMARY KEY (artist_id, lang)
+);
+CREATE TABLE glossary_i18n (
+  artwork_id       TEXT NOT NULL,
+  lang             TEXT NOT NULL,
+  term             TEXT NOT NULL,
+  text             TEXT NOT NULL,
+  credit           TEXT,
+  PRIMARY KEY (artwork_id, lang, term)
+);
+
 CREATE VIRTUAL TABLE artwork_fts USING fts5(
   title, artist_display, description, content='artwork', content_rowid='rowid',
   tokenize = 'unicode61 remove_diacritics 2'

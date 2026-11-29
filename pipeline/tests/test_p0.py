@@ -352,6 +352,30 @@ def test_wikidata_format2_enrichment_and_pack(tmp_path):
     d = pack.build(museum, [Source("test", "Test", "", "CC0")], arts, ThumbEmbedder(), tmp_path / "p", tmp_path / "c")
     db = sqlite3.connect(d / "catalog.db")
     assert db.execute("SELECT bio FROM artist WHERE id='Q5598'").fetchone()[0] == "Bio."
+
+    # traductions : libellés allemands, repli anglais, provenance dans la langue
+    raw["i18n"] = {"langs": ["fr", "en", "de"],
+                   "labels": {"Q10": {"de": "Die Nachtwache", "en": "The Night Watch"}, "Q37853": {"de": "Barock"},
+                              "Q1": {"en": "Leiden"}, "Q5598": {"de": "Rembrandt van Rijn"}},
+                   "descriptions": {"Q10": {"de": "Gemälde von Rembrandt"}},
+                   "sitelinks": {"Q10": {"de": "Die Nachtwache"}, "Q5598": {"de": "Rembrandt van Rijn"}}}
+    rd = wikidata.localized(raw, "de")
+    assert rd["sitelinks"]["Q10"] == {"fr": "La Ronde de nuit", "de": "Die Nachtwache"}
+    wd = wikidata.select(rd, "nl-test", know={})[0]
+    assert wd.title == "Die Nachtwache" and wd.artist_display == "Rembrandt van Rijn"
+    assert wd.artist_birth_place == "Leiden" and ("Mouvement", "Barock") in wd.facts
+    assert dict(wd.sections)["Provenance"][1] == ("seit 1808", "Rijksmuseum")
+    assert wd.description == "Gemälde von Rembrandt." and wd.description_credit == "Text: Wikidata (CC0)"
+    assert wikidata.select(raw, "nl-test", know={})[0].title == "La Ronde de nuit"  # l'original n'a pas bougé
+    tr = Artwork(museum_id=museum.id, inventory_number=arts[0].inventory_number, title="Titel", source_id="x",
+                 artist_qid="Q5598", artist_bio="Biografie.", glossary=[("Barock", "Der Barock…", "Wikipedia")])
+    d = pack.build(museum, [Source("test", "Test", "", "CC0")], arts, ThumbEmbedder(), tmp_path / "p2", tmp_path / "c",
+                   translations={"de": [tr]})
+    db = sqlite3.connect(d / "catalog.db")
+    assert db.execute("SELECT title FROM artwork_i18n WHERE artwork_id=? AND lang='de'", (tr.id,)).fetchone()[0] == "Titel"
+    assert db.execute("SELECT bio FROM artist_i18n WHERE artist_id='Q5598' AND lang='de'").fetchone()[0] == "Biografie."
+    assert db.execute("SELECT count(*) FROM glossary_i18n").fetchone()[0] == 1
+    assert json.loads((d / "manifest.json").read_text())["langs"] == ["fr", "de"]
     assert db.execute("SELECT term FROM artwork_glossary WHERE artwork_id=?", (arts[0].id,)).fetchone()[0] == "baroque"
     assert json.loads(db.execute("SELECT sections_json FROM artwork WHERE id=?", (arts[0].id,)).fetchone()[0]) == \
         [["Provenance", [["1642–1715", "X"]]]]

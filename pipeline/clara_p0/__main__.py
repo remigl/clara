@@ -171,7 +171,8 @@ def build_wikidata_pack(qid, museum_id, emb, out, cache, version=1, lang="fr", c
                                                                         types=types)
     know = knowledge.gather(raw, Path(cache) / "knowledge.json", wikipedia=wikipedia)
     arts = wikidata.select(raw, museum_id, know=know)
-    n_desc = sum(1 for a in arts if a.description_credit and "Wikipédia" in a.description_credit)
+    translations = translate_wikidata(raw, raw_dir, cache, lang, museum_id, wikipedia=wikipedia)
+    n_desc = sum(1 for a in arts if a.description_credit and "Wikip" in a.description_credit)
     n_bio = sum(1 for a in arts if a.artist_bio)
     from .catalog import _notice
     n_sec = sum(1 for a in arts if a.sections)
@@ -179,7 +180,34 @@ def build_wikidata_pack(qid, museum_id, emb, out, cache, version=1, lang="fr", c
     _notice(f"{museum_id} : {len(arts)} œuvres ; texte Wikipédia {n_desc}, biographie de l'artiste {n_bio}, "
             f"iconographie/création/provenance {n_sec}, notions expliquées {n_glo}")
     return pack.build(museum, [wikidata.SOURCE], arts, emb, out, cache, version=version, max_images=max_images,
-                      keypoints=keypoints, recipe=recipe)
+                      keypoints=keypoints, recipe=recipe, translations=translations, lang=lang)
+
+
+def translate_wikidata(raw, raw_dir, cache, lang, museum_id, wikipedia=True, base=None):
+    """Fiches dans les autres langues de l'app (anglais, allemand…) : {langue: [Artwork]}.
+    base(langue) -> œuvres d'une autre source à enrichir (SMK) ; sinon œuvres Wikidata."""
+    from .catalog import _notice
+    from .sources import knowledge, wikidata
+    out = {}
+    try:
+        wikidata.fetch_i18n(raw, raw_dir)
+    except Exception as e:
+        print(f"  traductions indisponibles ({e.__class__.__name__}: {e})", flush=True)
+        return out
+    for tl in wikidata.I18N_LANGS:
+        if tl == lang:
+            continue
+        rl = wikidata.localized(raw, tl)
+        kl = knowledge.gather(rl, Path(cache) / "knowledge.json", wikipedia=wikipedia)
+        if base is None:
+            out[tl] = wikidata.select(rl, museum_id, know=kl)
+        else:
+            arts = base(tl)
+            wikidata.enrich_by_inventory(arts, rl, kl, museum_id)
+            out[tl] = arts
+        n = sum(1 for a in out[tl] if a.description_credit and "Wikip" in a.description_credit)
+        _notice(f"{museum_id} [{tl}] : {len(out[tl])} fiches, texte Wikipédia {n}")
+    return out
 
 
 def cmd_build_wikidata(a):

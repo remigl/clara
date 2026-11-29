@@ -53,7 +53,7 @@ ITEMS_QUERY = "SELECT DISTINCT ?item WHERE {{ {scope} }}"
 
 QUERY = """
 SELECT ?item ?itemLabel ?itemDescription ?inv ?image ?creator ?creatorLabel ?birth ?death ?inception ?height ?width
-       ?typeLabel WHERE {{
+       ?type ?typeLabel WHERE {{
   VALUES ?item {{ {values} }}
   OPTIONAL {{ ?item wdt:P31 ?type }}
   OPTIONAL {{ ?item wdt:P217 ?inv }}
@@ -340,14 +340,141 @@ def _qids(vals) -> list[str]:
     return [v[0] for v in vals or [] if isinstance(v, list) and v[0]]
 
 
-def _span(a, b) -> str:
+# Textes produits par le pipeline, dans chaque langue des fiches
+PHRASES = {
+    "fr": {"untitled": "Sans titre", "anon": "Anonyme", "image": "Image : Wikimedia Commons", "pd": " (domaine public)",
+           "wp": "Texte : Wikipédia ({}), licence CC BY-SA 4.0", "wd": "Texte : Wikidata (CC0)",
+           "look": "Dans ce tableau, on peut repérer : ", "since": "depuis {}", "until": "jusqu'en {}"},
+    "en": {"untitled": "Untitled", "anon": "Anonymous", "image": "Image: Wikimedia Commons", "pd": " (public domain)",
+           "wp": "Text: Wikipedia ({}), CC BY-SA 4.0 licence", "wd": "Text: Wikidata (CC0)",
+           "look": "In this painting, look for: ", "since": "since {}", "until": "until {}"},
+    "de": {"untitled": "Ohne Titel", "anon": "Anonym", "image": "Bild: Wikimedia Commons", "pd": " (gemeinfrei)",
+           "wp": "Text: Wikipedia ({}), Lizenz CC BY-SA 4.0", "wd": "Text: Wikidata (CC0)",
+           "look": "In diesem Bild zu entdecken: ", "since": "seit {}", "until": "bis {}"},
+}
+I18N_LANGS = ("fr", "en", "de")
+
+
+def _ph(lang: str) -> dict:
+    return PHRASES.get(lang, PHRASES["en"])
+
+
+def _span(a, b, lang: str = "fr") -> str:
     if a and b:
         return f"{a}–{b}"
     if a:
-        return f"depuis {a}"
+        return _ph(lang)["since"].format(a)
     if b:
-        return f"jusqu'en {b}"
+        return _ph(lang)["until"].format(b)
     return ""
+
+
+# --- traductions : libellés, descriptions et articles Wikipédia dans les autres langues des fiches
+
+LABELS_I18N_QUERY = """
+SELECT ?e ?l WHERE {{ VALUES ?e {{ {values} }} ?e rdfs:label ?l . FILTER(LANG(?l) IN ({langs})) }}
+"""
+DESC_I18N_QUERY = """
+SELECT ?e ?l WHERE {{ VALUES ?e {{ {values} }} ?e schema:description ?l . FILTER(LANG(?l) IN ({langs})) }}
+"""
+SITELINKS_I18N_QUERY = """
+SELECT ?item ?wiki ?title WHERE {{
+  VALUES ?item {{ {values} }}
+  ?article schema:about ?item ; schema:isPartOf ?wiki ; schema:name ?title .
+  VALUES ?wiki {{ {wikis} }}
+}}
+"""
+
+
+def fetch_i18n(raw: dict, out_dir: str | Path | None, langs=I18N_LANGS) -> dict:
+    """Ajoute à raw['i18n'] les libellés (œuvres, artistes, valeurs), descriptions et liens Wikipédia
+    dans chaque langue de [langs] (une requête par lot de 250 entités), et met à jour raw.json."""
+    have = raw.get("i18n", {})
+    if have and set(langs) <= set(have.get("langs", [])):
+        return raw
+    items = sorted({_qid(_v(b, "item")) for b in raw["main"]} - {None})
+    ents = set(items)
+    for b in raw["main"]:
+        for k in ("creator", "type"):
+            if _qid(_v(b, k)):
+                ents.add(_qid(_v(b, k)))
+    for vals_by_q in raw.get("props", {}).values():
+        for vals in vals_by_q.values():
+            ents.update(v[0] for v in vals if isinstance(v, list) and v[0])
+    creators = raw.get("creators", {})
+    for c in creators.values():
+        for k, vals in c.items():
+            if k != "sitelinks":
+                ents.update(v[0] for v in vals or [] if isinstance(v, list) and v[0])
+    ents.update(raw.get("topics", {}).keys())
+    ents = sorted(e for e in ents if e)
+    lang_list = ", ".join(f'"{l}"' for l in langs)
+    wikis = " ".join(f"<https://{l}.wikipedia.org/>" for l in langs)
+    labels: dict[str, dict[str, str]] = {}
+    descs: dict[str, dict[str, str]] = {}
+    links: dict[str, dict[str, str]] = {}
+    print(f"  Wikidata : traductions ({', '.join(langs)}) de {len(ents)} entités", flush=True)
+    for i, values in _batches(ents):
+        for b in _safe("libellés traduits", lambda: _sparql(LABELS_I18N_QUERY.format(values=values, langs=lang_list))) or []:
+            labels.setdefault(_qid(_v(b, "e")), {})[b["l"]["xml:lang"]] = b["l"]["value"]
+        time.sleep(0.2)
+    for i, values in _batches(items):
+        for b in _safe("descriptions traduites", lambda: _sparql(DESC_I18N_QUERY.format(values=values, langs=lang_list))) or []:
+            descs.setdefault(_qid(_v(b, "e")), {})[b["l"]["xml:lang"]] = b["l"]["value"]
+        time.sleep(0.2)
+    linked = sorted(set(items) | set(creators) | set(raw.get("topics", {})))
+    for i, values in _batches(linked):
+        for b in _safe("articles traduits", lambda: _sparql(SITELINKS_I18N_QUERY.format(values=values, wikis=wikis))) or []:
+            wl = (_v(b, "wiki") or "").split("//")[-1].split(".")[0]
+            links.setdefault(_qid(_v(b, "item")), {})[wl] = _v(b, "title")
+        time.sleep(0.2)
+    raw["i18n"] = {"langs": list(langs), "labels": labels, "descriptions": descs, "sitelinks": links}
+    if out_dir:
+        (Path(out_dir) / "raw.json").write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
+    return raw
+
+
+def localized(raw: dict, lang: str) -> dict:
+    """Vue de raw dans une autre langue : libellés, descriptions et liens Wikipédia de cette langue
+    (repli : anglais, puis langue d'origine). À passer à knowledge.gather puis select."""
+    import copy
+    i18n = raw.get("i18n") or {}
+    lab, desc, links = i18n.get("labels", {}), i18n.get("descriptions", {}), i18n.get("sitelinks", {})
+
+    def L(q, old):
+        d = lab.get(q) or {}
+        return d.get(lang) or d.get("en") or old
+
+    out = copy.deepcopy(raw)
+    out["lang"] = lang
+    for b in out["main"]:
+        for k in ("item", "creator", "type"):
+            q = _qid(_v(b, k))
+            if q and f"{k}Label" in b:
+                b[f"{k}Label"] = {"type": "literal", "value": L(q, _v(b, f"{k}Label"))}
+        q = _qid(_v(b, "item"))
+        d = (desc.get(q) or {}).get(lang)
+        if d:
+            b["itemDescription"] = {"type": "literal", "value": d}
+        else:
+            b.pop("itemDescription", None)
+    for vals_by_q in out.get("props", {}).values():
+        for q, vals in vals_by_q.items():
+            vals_by_q[q] = [[v[0], L(v[0], v[1])] if isinstance(v, list) and v[0] else v for v in vals]
+    for cq, c in out.get("creators", {}).items():
+        for k, vals in list(c.items()):
+            if k == "sitelinks":
+                c[k] = {**vals, **(links.get(cq) or {})}
+            else:
+                c[k] = [[v[0], L(v[0], v[1])] if isinstance(v, list) and v[0] else v for v in vals or []]
+    for tq, t in out.get("topics", {}).items():
+        t["label"] = L(tq, t.get("label"))
+        t["sitelinks"] = {**(t.get("sitelinks") or {}), **(links.get(tq) or {})}
+    sl = out.setdefault("sitelinks", {})
+    for q in {_qid(_v(b, "item")) for b in out["main"]}:
+        if q in links:
+            sl[q] = {**(sl.get(q) or {}), **links[q]}
+    return out
 
 
 def select(raw, museum_id: str, pd_years: int = 70, summaries: dict | None = None,
@@ -364,6 +491,8 @@ def select(raw, museum_id: str, pd_years: int = 70, summaries: dict | None = Non
     topic_txt = know.get("topic", {})
     icon_lbl = know.get("iconclass", {})
     rows, props = raw["main"], raw.get("props", {})
+    lang = raw.get("lang", "fr")
+    ph = _ph(lang)
     creators, topics = raw.get("creators", {}), raw.get("topics", {})
     by_item: dict[str, Artwork] = {}
     this_year = date.today().year
@@ -383,9 +512,9 @@ def select(raw, museum_id: str, pd_years: int = 70, summaries: dict | None = Non
         a = Artwork(
             museum_id=museum_id,
             inventory_number=_v(b, "inv") or qid,
-            title=label if _is_label(label) else "Sans titre",
+            title=label if _is_label(label) else ph["untitled"],
             source_id=SOURCE.id,
-            artist_display=_v(b, "creatorLabel") if _is_label(_v(b, "creatorLabel")) else "Anonyme",
+            artist_display=_v(b, "creatorLabel") if _is_label(_v(b, "creatorLabel")) else ph["anon"],
             artist_qid=creator_q,
             artist_birth_year=_year(_v(b, "birth")),
             artist_death_year=death,
@@ -393,12 +522,12 @@ def select(raw, museum_id: str, pd_years: int = 70, summaries: dict | None = Non
             date_display=str(_year(_v(b, "inception"))) if _v(b, "inception") else None,
             height_cm=float(_v(b, "height")) if _v(b, "height") else None,
             width_cm=float(_v(b, "width")) if _v(b, "width") else None,
-            object_type="painting" if type_label in (None, "peinture", "painting", "tableau") else type_label,
+            object_type="painting" if type_label in (None, "peinture", "painting", "tableau", "Gemälde") else type_label,
             wikidata_qid=qid,
             source_url=f"https://www.wikidata.org/wiki/{qid}",
             image_url=img,
             image_rights_uri=rights,
-            credit_line="Image : Wikimedia Commons" + (" (domaine public)" if rights else ""),
+            credit_line=ph["image"] + (ph["pd"] if rights else ""),
         )
         by_item[qid] = a
         p = {name: props.get(name, {}).get(qid) for name in PROPS}
@@ -428,7 +557,7 @@ def select(raw, museum_id: str, pd_years: int = 70, summaries: dict | None = Non
             sections.append(("Création", creation))
         prov = sorted(raw.get("provenance", {}).get(qid, []), key=lambda e: (e[1] or 9999, e[2] or 9999))
         if prov:
-            sections.append(("Provenance", [(_span(e[1], e[2]) or "—", e[0]) for e in prov]))
+            sections.append(("Provenance", [(_span(e[1], e[2], lang) or "—", e[0]) for e in prov]))
         if p["Expositions"]:
             sections.append(("Expositions", [("", v) for v in _labels(p["Expositions"])[:12]]))
         a.sections = sections
@@ -436,22 +565,22 @@ def select(raw, museum_id: str, pd_years: int = 70, summaries: dict | None = Non
         # articles complets : description, contexte, à observer, anecdotes (en tête des sections)
         ath = know.get("art_themes", {}).get(qid)
         if ath:
-            credit = ("Source", f"Texte : Wikipédia ({ath[1]}), licence CC BY-SA 4.0")
+            credit = ("Source", ph["wp"].format(ath[1]))
             order = ["Description", "À observer", "Contexte et histoire", "Anecdotes"]
             a.sections = [(k, [("", ath[0][k]), credit]) for k in order if ath[0].get(k)] + a.sections
         depicts = _labels(p["Sujets représentés"])
         if depicts and not (ath and ath[0].get("À observer")):
-            a.sections.insert(0, ("À observer", [("", "Dans ce tableau, on peut repérer : " + ", ".join(depicts[:12]) + ".")]))
+            a.sections.insert(0, ("À observer", [("", ph["look"] + ", ".join(depicts[:12]) + ".")]))
 
         # texte de présentation
         t = art_txt.get(qid)
         if t:
-            a.description, lang = t[0], t[1]
-            a.description_credit = f"Texte : Wikipédia ({lang}), licence CC BY-SA 4.0"
+            a.description = t[0]
+            a.description_credit = ph["wp"].format(t[1])
         elif _v(b, "itemDescription"):
             d = _v(b, "itemDescription")
             a.description = d[:1].upper() + d[1:] + "."
-            a.description_credit = "Texte : Wikidata (CC0)"
+            a.description_credit = ph["wd"]
 
         # l'artiste
         c = creators.get(creator_q) or {}
@@ -465,14 +594,14 @@ def select(raw, museum_id: str, pd_years: int = 70, summaries: dict | None = Non
             a.artist_notable_works = ", ".join(_labels(c.get("notable_works"))[:8]) or None
         cth = know.get("creator_themes", {}).get(creator_q)
         if cth:
-            credit = f"Texte : Wikipédia ({cth[1]}), licence CC BY-SA 4.0"
+            credit = ph["wp"].format(cth[1])
             a.artist_style = cth[0].get("Style")
             a.artist_anecdotes = cth[0].get("Anecdotes")
             a.artist_extra_credit = credit
         ct = creator_txt.get(creator_q)
         if ct:
             a.artist_bio = ct[0]
-            a.artist_bio_credit = f"Texte : Wikipédia ({ct[1]}), licence CC BY-SA 4.0"
+            a.artist_bio_credit = ph["wp"].format(ct[1])
 
         # pour comprendre : mouvements et genres expliqués
         glossary = []
@@ -480,7 +609,7 @@ def select(raw, museum_id: str, pd_years: int = 70, summaries: dict | None = Non
         for tq in dict.fromkeys(topic_ids):
             tt = topic_txt.get(tq)
             if tt and topics.get(tq):
-                glossary.append((topics[tq]["label"], tt[0], f"Texte : Wikipédia ({tt[1]}), licence CC BY-SA 4.0"))
+                glossary.append((topics[tq]["label"], tt[0], ph["wp"].format(tt[1])))
         a.glossary = glossary[:6]
     return list(by_item.values())
 
@@ -506,7 +635,7 @@ def enrich_by_inventory(artworks: list[Artwork], raw: dict, know: dict, museum_i
         a.facts = a.facts + [f for f in w.facts if f[0] not in have]
         a.sections = a.sections + w.sections
         a.glossary = a.glossary + [g for g in w.glossary if g[0] not in {x[0] for x in a.glossary}]
-        if w.description and w.description_credit and "Wikipédia" in w.description_credit:
+        if w.description and w.description_credit and "Wikip" in w.description_credit:
             if a.description:
                 a.sections.append(("Sur Wikipédia", [("", w.description), ("Source", w.description_credit)]))
             else:
