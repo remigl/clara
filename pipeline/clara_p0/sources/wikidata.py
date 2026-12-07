@@ -130,7 +130,7 @@ SELECT ?label ?coord ?website ?cityLabel ?countryCode WHERE {{
 """
 
 
-def _sparql(q: str, retries: int = 5) -> list[dict]:
+def _sparql(q: str, retries: int = 8) -> list[dict]:
     """Requête SPARQL avec réessais : le service public coupe parfois les réponses ou répond 429/5xx."""
     import requests
     for attempt in range(retries):
@@ -144,7 +144,11 @@ def _sparql(q: str, retries: int = 5) -> list[dict]:
         except (requests.RequestException, ValueError) as e:
             if attempt == retries - 1:
                 raise
-            wait = min(90, 5 * 2 ** attempt)
+            # jusqu'à ~10 min d'attente au total : le service public a parfois de longues coupures
+            wait = min(300, 5 * 2 ** attempt)
+            ra = getattr(getattr(e, "response", None), "headers", {}).get("Retry-After", "")
+            if ra.isdigit():
+                wait = max(wait, min(600, int(ra)))
             print(f"  Wikidata : {e.__class__.__name__}, nouvel essai dans {wait} s", flush=True)
             time.sleep(wait)
     return []
