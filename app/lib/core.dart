@@ -53,6 +53,36 @@ const Map<String, String> _continentOf = {
 
 /// Continent d'un pays (Europe par défaut) ; ordre d'affichage : [continents].
 String continentOf(String iso) => _continentOf[iso.toUpperCase()] ?? 'Europe';
+final Map<String, bool> _monoCache = {};
+
+/// Photo en noir et blanc (même teintée sépia) : les couleurs varient à peine d'un pixel à l'autre.
+/// Écart type des canaux opposés (rouge-vert, jaune-bleu) sur 48 px de large ; seuil 6 calé sur les
+/// photos d'archive des Musées royaux des Beaux-Arts (les tableaux aux couleurs sourdes restent au-dessus).
+bool monochromeImage(File? f) {
+  if (f == null || !f.existsSync()) return false;
+  try {
+    final im = img.decodeImage(f.readAsBytesSync());
+    if (im == null) return false;
+    final s = img.copyResize(im, width: 48);
+    var n = 0;
+    double sa = 0, sa2 = 0, sb = 0, sb2 = 0;
+    for (final p in s) {
+      final r = p.r.toDouble(), g = p.g.toDouble(), b = p.b.toDouble();
+      final a = r - g, y = (r + g) / 2 - b;
+      sa += a;
+      sa2 += a * a;
+      sb += y;
+      sb2 += y * y;
+      n++;
+    }
+    if (n == 0) return false;
+    final va = sa2 / n - (sa / n) * (sa / n), vb = sb2 / n - (sb / n) * (sb / n);
+    return math.sqrt(math.max(0, va) + math.max(0, vb)) < 6;
+  } catch (_) {
+    return false;
+  }
+}
+
 const List<String> continents = ['Europe', 'Amériques', 'Asie', 'Océanie', 'Afrique'];
 
 String countryFlag(String iso) {
@@ -165,6 +195,9 @@ class Artwork {
   }
 
   File? get thumbFile => thumb == null ? null : File('${pack.dir.path}/$thumb');
+
+  /// L'image du musée est une photo d'archive en noir et blanc (les couleurs de l'œuvre n'y sont pas).
+  bool get isMonochrome => _monoCache.putIfAbsent(id, () => monochromeImage(thumbFile));
 
   String get place {
     if (room != null && room!.isNotEmpty) return room!;
@@ -1057,6 +1090,10 @@ class AppState extends ChangeNotifier {
       final p = pool[_rand.nextInt(pool.length)];
       final got = p.randomArtworks(1, seen);
       if (got.isEmpty) continue;
+      if (got.first.isMonochrome) {
+        seen.add(got.first.id); // photo d'archive en noir et blanc : pas montrée dans les tirages
+        continue;
+      }
       out.add(got.first);
       seen.add(got.first.id);
       recent.add(got.first.id);

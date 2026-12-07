@@ -343,6 +343,10 @@ const Map<String, Map<String, String>> _tr = {
   'Ta photo · touche pour revenir au tableau': {
     'en': 'Your photo · tap to go back to the painting', 'nl': 'Jouw foto · tik om terug te gaan naar het schilderij',
     'de': 'Dein Foto · tippen, um zum Gemälde zurückzukehren'},
+  "Photo d'archive en noir et blanc : les couleurs de l'œuvre n'y apparaissent pas": {
+    'en': 'Black-and-white archive photo: the colours of the work are not shown',
+    'nl': 'Zwart-witte archieffoto: de kleuren van het werk zijn niet te zien',
+    'de': 'Schwarz-Weiß-Archivfoto: die Farben des Werks sind nicht zu sehen'},
   'Plein écran': {'en': 'Full screen', 'nl': 'Volledig scherm', 'de': 'Vollbild'},
   'Ta photo': {'en': 'Your photo', 'nl': 'Jouw foto', 'de': 'Dein Foto'},
   'Image du musée': {'en': 'Museum image', 'nl': 'Afbeelding van het museum', 'de': 'Bild des Museums'},

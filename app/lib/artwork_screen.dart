@@ -139,6 +139,15 @@ class _ArtworkBodyState extends State<ArtworkBody> {
                 duration: const Duration(milliseconds: 250),
                 child: KeyedSubtree(key: ValueKey(cur), child: views[cur](BoxFit.contain)),
               ),
+              if (cur == 0 && a.isMonochrome)
+                Positioned(
+                  left: 10,
+                  top: 10,
+                  child: _Badge(
+                    icon: Icons.info_outline,
+                    text: t("Photo d'archive en noir et blanc : les couleurs de l'œuvre n'y apparaissent pas"),
+                  ),
+                ),
               if (photos.isNotEmpty)
                 Positioned(
                   left: 10,
@@ -649,7 +658,10 @@ class _Badge extends StatelessWidget {
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         Icon(icon, size: 16, color: Colors.white),
         const SizedBox(width: 6),
-        Text(text, style: const TextStyle(color: Colors.white, fontSize: 12)),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 250),
+          child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 12)),
+        ),
       ]),
     );
   }
