@@ -39,7 +39,7 @@ def code_hash() -> str:
 # à chaque modification du pipeline) : une correction qui ne change pas le contenu des packs déjà construits
 # ne doit pas tout reconstruire. À changer à la main quand le contenu des packs change (nouvelles rubriques…).
 # (v0.4 : code_hash() de la v0.4.0.)
-CODE_VERSION = "v0.5-fiches-fr-en-de"  # v0.5 : fiches en français, anglais et allemand
+CODE_VERSION = "v0.5.2-noms-artistes"  # v0.5 : fiches fr/en/de ; v0.5.2 : plus d'artistes « anonymes » à tort
 
 
 def recipe(entry: dict, model: str, code: str | None = None) -> str:
@@ -134,6 +134,10 @@ def build_one(entry: dict, emb, out: str, cache: str, version: int = 1, model: s
                 wd_dir = Path(cache) / f"wikidata_{entry['id']}"
                 raw = (wikidata.load_raw(wd_dir) if _fresh(wd_dir / "raw.json")
                        else wikidata.fetch(qid, wd_dir, match=entry.get("match", "collection")))
+                try:
+                    wikidata.fetch_i18n(raw, wd_dir)
+                except Exception as e:
+                    print(f"  libellés traduits indisponibles ({e})", flush=True)
                 know = knowledge.gather(raw, Path(cache) / "knowledge.json")
                 n = wikidata.enrich_by_inventory(arts, raw, know, entry["id"])
                 _notice(f"{entry['id']} : {n}/{len(arts)} œuvres croisées avec Wikidata")

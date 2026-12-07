@@ -367,6 +367,13 @@ def test_wikidata_format2_enrichment_and_pack(tmp_path):
     assert dict(wd.sections)["Provenance"][1] == ("seit 1808", "Rijksmuseum")
     assert wd.description == "Gemälde von Rembrandt." and wd.description_credit == "Text: Wikidata (CC0)"
     assert wikidata.select(raw, "nl-test", know={})[0].title == "La Ronde de nuit"  # l'original n'a pas bougé
+    # libellé d'artiste absent de la requête principale (vu pour Dürer à l'Albertina) : pas « Anonyme »
+    raw2 = json.loads(json.dumps(raw))
+    for b in raw2["main"]:
+        b.pop("creatorLabel", None)
+    raw2["i18n"]["labels"]["Q5598"]["fr"] = "Rembrandt"
+    assert wikidata.select(raw2, "nl-test", know={})[0].artist_display == "Rembrandt"
+    assert wikidata.select(wikidata.localized(raw2, "de"), "nl-test", know={})[0].artist_display == "Rembrandt van Rijn"
     tr = Artwork(museum_id=museum.id, inventory_number=arts[0].inventory_number, title="Titel", source_id="x",
                  artist_qid="Q5598", artist_bio="Biografie.", glossary=[("Barock", "Der Barock…", "Wikipedia")])
     d = pack.build(museum, [Source("test", "Test", "", "CC0")], arts, ThumbEmbedder(), tmp_path / "p2", tmp_path / "c",

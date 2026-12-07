@@ -450,8 +450,9 @@ def localized(raw: dict, lang: str) -> dict:
     for b in out["main"]:
         for k in ("item", "creator", "type"):
             q = _qid(_v(b, k))
-            if q and f"{k}Label" in b:
-                b[f"{k}Label"] = {"type": "literal", "value": L(q, _v(b, f"{k}Label"))}
+            if q:  # même quand la requête n'a pas rendu de libellé
+                old = _v(b, f"{k}Label")
+                b[f"{k}Label"] = {"type": "literal", "value": L(q, old if _is_label(old) else None) or old or q}
         q = _qid(_v(b, "item"))
         d = (desc.get(q) or {}).get(lang)
         if d:
@@ -493,6 +494,23 @@ def select(raw, museum_id: str, pd_years: int = 70, summaries: dict | None = Non
     rows, props = raw["main"], raw.get("props", {})
     lang = raw.get("lang", "fr")
     ph = _ph(lang)
+    i18n_labels = (raw.get("i18n") or {}).get("labels", {})
+    creator_links = {q: c.get("sitelinks") or {} for q, c in raw.get("creators", {}).items()}
+
+    def name_of(q, v):
+        """Libellé de la requête, sinon libellé traduit (langue, anglais, autre), sinon titre Wikipédia.
+        (Le service de libellés de Wikidata en omet parfois, même pour Dürer : jamais « anonyme » à tort.)"""
+        if _is_label(v):
+            return v
+        if not q:
+            return None
+        d = i18n_labels.get(q) or {}
+        n = d.get(lang) or d.get("en") or next(iter(d.values()), None)
+        if not n:
+            links = creator_links.get(q) or {}
+            n = links.get(lang) or links.get("en") or next(iter(links.values()), None)
+            n = re.sub(r"\s*\([^)]*\)$", "", n) if n else None
+        return n
     creators, topics = raw.get("creators", {}), raw.get("topics", {})
     by_item: dict[str, Artwork] = {}
     this_year = date.today().year
@@ -512,9 +530,9 @@ def select(raw, museum_id: str, pd_years: int = 70, summaries: dict | None = Non
         a = Artwork(
             museum_id=museum_id,
             inventory_number=_v(b, "inv") or qid,
-            title=label if _is_label(label) else ph["untitled"],
+            title=name_of(qid, label) or ph["untitled"],
             source_id=SOURCE.id,
-            artist_display=_v(b, "creatorLabel") if _is_label(_v(b, "creatorLabel")) else ph["anon"],
+            artist_display=name_of(creator_q, _v(b, "creatorLabel")) or ph["anon"],
             artist_qid=creator_q,
             artist_birth_year=_year(_v(b, "birth")),
             artist_death_year=death,

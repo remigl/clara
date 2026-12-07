@@ -169,6 +169,10 @@ def build_wikidata_pack(qid, museum_id, emb, out, cache, version=1, lang="fr", c
     museum = wikidata.museum(qid, museum_id, lang=lang, city=city, country_name=country_name, country=country)
     raw = wikidata.load_raw(raw_dir) if offline_raw else wikidata.fetch(qid, raw_dir, lang=lang, match=match,
                                                                         types=types)
+    try:  # libellés dans toutes les langues : aussi les noms d'artistes manquants dans la requête principale
+        wikidata.fetch_i18n(raw, raw_dir)
+    except Exception as e:
+        print(f"  libellés traduits indisponibles ({e.__class__.__name__}: {e})", flush=True)
     know = knowledge.gather(raw, Path(cache) / "knowledge.json", wikipedia=wikipedia)
     arts = wikidata.select(raw, museum_id, know=know)
     translations = translate_wikidata(raw, raw_dir, cache, lang, museum_id, wikipedia=wikipedia)
