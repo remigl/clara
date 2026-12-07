@@ -4,7 +4,7 @@ name: Noms des musées
 # de l'app (libellés Wikidata). Ne reconstruit aucun pack : quelques requêtes, une minute.
 on:
   workflow_run:
-    workflows: ['Packs musées', 'Packs musées (republier)']
+    workflows: ['Packs musées (republier)']  # « Packs musées » ajoute déjà les noms (merge)
     types: [completed]
   workflow_dispatch:
     inputs:
